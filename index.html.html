@@ -1,0 +1,3071 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aferição de Centralização — 33 Máquinas Injetoras</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono para números técnicos -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Tipografia tabular para leitura precisa de milímetros */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Transições suaves no diagrama SVG */
+    .svg-highlight {
+      transition: all 0.25s ease;
+    }
+
+    /* Estilos específicos para Impressão e Geração de PDF (A4) */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 10mm 10mm 12mm 10mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 10pt !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      .print-container {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+
+      table.report-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 8.5pt;
+      }
+
+      table.report-table th,
+      table.report-table td {
+        border: 1px solid #94a3b8 !important;
+        padding: 4px 6px !important;
+      }
+
+      table.report-table thead {
+        display: table-header-group;
+      }
+
+      table.report-table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .signature-block {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Barra Superior de Navegação (Oculta na impressão) -->
+  <header class="no-print bg-slate-900 text-white shadow-lg sticky top-0 z-30 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- Identidade / Título -->
+        <div class="flex items-center gap-3">
+          <div class="bg-blue-600 p-2 rounded-xl shadow-inner flex items-center justify-center">
+            <!-- Ícone Técnico de Centralização -->
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="3" />
+              <line x1="12" y1="1" x2="12" y2="5" />
+              <line x1="12" y1="19" x2="12" y2="23" />
+              <line x1="1" y1="12" x2="5" y2="12" />
+              <line x1="19" y1="12" x2="23" y2="12" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">
+              Centralização de Injetoras
+            </h1>
+            <p class="text-xs text-slate-400">
+              Aferição das 4 Extremidades • Parque de 33 Máquinas
+            </p>
+          </div>
+        </div>
+
+        <!-- Indicador de Status da Nuvem & Código de Equipe + Abas -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <!-- Pill de Sincronização na Nuvem -->
+          <button
+            type="button"
+            onclick="openSyncModal()"
+            id="cloud-status-pill"
+            title="Clique para configurar o Google Planilhas e Código de Equipe"
+            class="flex items-center justify-between sm:justify-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-xs font-medium transition cursor-pointer"
+          >
+            <span class="flex items-center gap-1.5">
+              <span id="cloud-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              <span id="cloud-status-text" class="text-slate-200 font-semibold">Salvo no aparelho</span>
+            </span>
+            <span id="cloud-team-badge" class="font-mono text-[11px] bg-slate-900 text-emerald-300 px-2 py-0.5 rounded-md border border-slate-700">
+              Planilha Google
+            </span>
+          </button>
+
+          <!-- Abas de Navegação -->
+          <nav class="flex flex-wrap bg-slate-800 p-1 rounded-xl border border-slate-700 gap-1">
+            <button
+              id="tab-btn-registro"
+              onclick="switchTab('registro')"
+              class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-blue-600 text-white shadow cursor-pointer"
+            >
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+              <span>1. Registro</span>
+            </button>
+            <button
+              id="tab-btn-relatorio"
+              onclick="switchTab('relatorio')"
+              class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-700/60 cursor-pointer"
+            >
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>2. Relatório & PDF</span>
+              <span id="header-badge-count" class="ml-0.5 bg-slate-700 text-slate-200 text-[11px] font-mono px-1.5 py-0.5 rounded-full tabular-nums">
+                0/33
+              </span>
+            </button>
+            <button
+              id="tab-btn-historico"
+              onclick="switchTab('historico')"
+              class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-700/60 cursor-pointer"
+            >
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>3. Histórico & Padrões</span>
+              <span id="header-history-count" class="ml-0.5 bg-slate-700 text-slate-200 text-[11px] font-mono px-1.5 py-0.5 rounded-full tabular-nums">
+                0
+              </span>
+            </button>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Modal de Configuração de Sincronização com Google Planilhas -->
+  <div id="sync-modal" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="bg-emerald-100 text-emerald-700 p-2 rounded-xl">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Sincronizar com Google Planilhas</h3>
+            <p class="text-xs text-slate-500">Sem limites de egress • Celular e PC na mesma planilha</p>
+          </div>
+        </div>
+        <button onclick="closeSyncModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="bg-emerald-50/70 rounded-xl p-3.5 border border-emerald-200 text-xs text-slate-700 space-y-1.5">
+        <p><strong class="text-emerald-900">Como funciona:</strong> Cole abaixo o link do seu <strong>Web App do Google Apps Script</strong> e defina o mesmo <strong>Código de Equipe</strong> (ex: <code class="font-mono font-bold">INJETORAGERAL</code>) no celular e no computador.</p>
+        <p>Todas as 33 máquinas ficam salvas automaticamente na aba da sua Planilha Google e carregam em qualquer aparelho.</p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="sync-sheets-url-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+            URL do Web App (Google Apps Script)
+          </label>
+          <input
+            type="url"
+            id="sync-sheets-url-input"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+        </div>
+
+        <div>
+          <label for="sync-team-code-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+            Código de Equipe / Aba da Planilha
+          </label>
+          <div class="flex gap-2">
+            <input
+              type="text"
+              id="sync-team-code-input"
+              placeholder="Ex: INJETORAGERAL"
+              class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono font-bold uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <button
+              type="button"
+              onclick="saveSheetsConfig()"
+              class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-xs cursor-pointer"
+            >
+              Salvar & Conectar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            onclick="pullFromGoogleSheets(true)"
+            class="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Puxar da Planilha
+          </button>
+
+          <button
+            type="button"
+            onclick="pushToGoogleSheets(true)"
+            class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Enviar para Planilha
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onclick="closeSyncModal()"
+          class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+        >
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- PÁGINA 1: REGISTRO DE AFERIÇÃO                                        -->
+    <!-- ===================================================================== -->
+    <section id="view-registro" class="space-y-6">
+
+      <!-- Barra de Configurações Globais da Inspeção -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Setor / Planta
+            </label>
+            <input
+              type="text"
+              id="global-sector"
+              placeholder="Ex: Injeção Plástica - Galpão A"
+              oninput="saveGlobalSettings()"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Técnico / Operador Padrão
+            </label>
+            <input
+              type="text"
+              id="global-technician"
+              placeholder="Nome do responsável"
+              oninput="saveGlobalSettings()"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Tolerância Máxima (mm)
+            </label>
+            <div class="relative">
+              <input
+                type="text"
+                inputmode="decimal"
+                id="global-tolerance"
+                value="0,10"
+                oninput="handleToleranceChange()"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2 pr-12 text-sm font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">mm</span>
+            </div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 flex items-center justify-between">
+            <div>
+              <span class="block text-[11px] font-semibold uppercase text-slate-500">Progresso Geral</span>
+              <span id="progress-text" class="text-sm font-bold text-slate-800 tabular-nums">0 de 33 aferidas</span>
+            </div>
+            <div class="w-24 bg-slate-200 rounded-full h-2.5 overflow-hidden">
+              <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grade Rápida das 33 Máquinas -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700">
+              Selecione a Máquina Injetora (01 a 33)
+            </h2>
+          </div>
+          <!-- Legenda de Status -->
+          <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-300 inline-block"></span> Pendente
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> OK (Dentro)
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Fora Tolerância
+            </span>
+          </div>
+        </div>
+
+        <!-- Botões de 1 a 33 -->
+        <div id="machine-grid" class="grid grid-cols-6 sm:grid-cols-11 gap-1.5 sm:gap-2"></div>
+      </div>
+
+      <!-- Área Principal de Medição: Formulário (Esquerda) + Diagrama Interativo & Resultados (Direita) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Coluna Esquerda: Entrada de Dados da Máquina Selecionada (7 colunas) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
+          <!-- Cabeçalho da Máquina Atual -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div class="flex items-center gap-3">
+              <span id="current-machine-badge" class="bg-blue-600 text-white font-mono font-bold text-lg px-3.5 py-1.5 rounded-xl shadow-xs">
+                #01
+              </span>
+              <div>
+                <label for="input-machine-name" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Identificação / Tag da Máquina
+                </label>
+                <input
+                  type="text"
+                  id="input-machine-name"
+                  value="Injetora 01"
+                  class="mt-0.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-base font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+
+            <!-- Navegação Anterior / Próxima + Botão Histórico da Máquina -->
+            <div class="flex flex-wrap items-center gap-2 self-end sm:self-center">
+              <button
+                type="button"
+                onclick="openMachineHistoryModal(appState.selectedMachineId)"
+                class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                title="Ver histórico de aferições desta máquina"
+              >
+                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Histórico</span>
+                <span id="current-machine-hist-count" class="bg-indigo-200/80 text-indigo-900 font-mono text-[11px] px-1.5 py-0.2 rounded-md">0</span>
+              </button>
+              <button
+                type="button"
+                onclick="navigateMachine(-1)"
+                class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+                title="Máquina Anterior"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+                Anterior
+              </button>
+              <button
+                type="button"
+                onclick="navigateMachine(1)"
+                class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+                title="Próxima Máquina"
+              >
+                Próxima
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bloco 1: Medição Vertical (Superior x Inferior) -->
+          <div class="bg-slate-50/80 rounded-2xl p-4 border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                </svg>
+                Eixo Vertical (Superior × Inferior)
+              </h3>
+              <span class="text-[11px] font-medium text-slate-500">Conforme cota A e B do desenho</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Superior (A) -->
+              <div>
+                <label for="input-top" class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>1. Extremidade SUPERIOR (A)</span>
+                  <span class="text-blue-600 font-mono">Topo</span>
+                </label>
+                <div class="relative">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="input-top"
+                    placeholder="Ex: 56,45"
+                    onfocus="highlightDimension('top')"
+                    onblur="highlightDimension(null)"
+                    oninput="handleMeasureInput()"
+                    class="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 pr-12 text-lg font-mono font-bold text-slate-900 tabular-nums focus:outline-none focus:border-blue-600 transition"
+                  />
+                  <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">mm</span>
+                </div>
+              </div>
+
+              <!-- Inferior (B) -->
+              <div>
+                <label for="input-bottom" class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>2. Extremidade INFERIOR (B)</span>
+                  <span class="text-blue-600 font-mono">Base</span>
+                </label>
+                <div class="relative">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="input-bottom"
+                    placeholder="Ex: 56,35"
+                    onfocus="highlightDimension('bottom')"
+                    onblur="highlightDimension(null)"
+                    oninput="handleMeasureInput()"
+                    class="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 pr-12 text-lg font-mono font-bold text-slate-900 tabular-nums focus:outline-none focus:border-blue-600 transition"
+                  />
+                  <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">mm</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Resultado Diferença Vertical em Tempo Real -->
+            <div id="card-diff-vertical" class="rounded-xl bg-white border border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-600">Diferença Vertical (|Sup − Inf|):</span>
+              <div class="flex items-center gap-2">
+                <span id="live-diff-v" class="font-mono font-extrabold text-base text-slate-800 tabular-nums">— mm</span>
+                <span id="live-dir-v" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">Aguardando medidas</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloco 2: Medição Horizontal (Esquerda x Direita) -->
+          <div class="bg-slate-50/80 rounded-2xl p-4 border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-800 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+                Eixo Horizontal (Esquerda × Direita)
+              </h3>
+              <span class="text-[11px] font-medium text-slate-500">Cotas laterais C e D</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Esquerda (C) -->
+              <div>
+                <label for="input-left" class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>3. Extremidade ESQUERDA (C)</span>
+                  <span class="text-indigo-600 font-mono">Lado Esq.</span>
+                </label>
+                <div class="relative">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="input-left"
+                    placeholder="Ex: 56,40"
+                    onfocus="highlightDimension('left')"
+                    onblur="highlightDimension(null)"
+                    oninput="handleMeasureInput()"
+                    class="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 pr-12 text-lg font-mono font-bold text-slate-900 tabular-nums focus:outline-none focus:border-indigo-600 transition"
+                  />
+                  <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">mm</span>
+                </div>
+              </div>
+
+              <!-- Direita (D) -->
+              <div>
+                <label for="input-right" class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>4. Extremidade DIREITA (D)</span>
+                  <span class="text-indigo-600 font-mono">Lado Dir.</span>
+                </label>
+                <div class="relative">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="input-right"
+                    placeholder="Ex: 56,40"
+                    onfocus="highlightDimension('right')"
+                    onblur="highlightDimension(null)"
+                    oninput="handleMeasureInput()"
+                    class="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 pr-12 text-lg font-mono font-bold text-slate-900 tabular-nums focus:outline-none focus:border-indigo-600 transition"
+                  />
+                  <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">mm</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Resultado Diferença Horizontal em Tempo Real -->
+            <div id="card-diff-horizontal" class="rounded-xl bg-white border border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-600">Diferença Horizontal (|Esq − Dir|):</span>
+              <div class="flex items-center gap-2">
+                <span id="live-diff-h" class="font-mono font-extrabold text-base text-slate-800 tabular-nums">— mm</span>
+                <span id="live-dir-h" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">Aguardando medidas</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Campos Complementares: Responsável, Data/Hora e Observações -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="input-machine-tech" class="block text-xs font-semibold text-slate-600 mb-1">
+                Técnico desta Aferição
+              </label>
+              <input
+                type="text"
+                id="input-machine-tech"
+                placeholder="Usa o técnico padrão se vazio"
+                oninput="handleMeasureInput()"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label for="input-machine-date" class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1">
+                <span>Data / Hora da Medição</span>
+                <button
+                  type="button"
+                  onclick="stampCurrentTimeNow()"
+                  class="text-[11px] font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
+                  title="Atualizar para data e hora atual agora"
+                >
+                  Atualizar Agora
+                </button>
+              </label>
+              <input
+                type="datetime-local"
+                id="input-machine-date"
+                onchange="handleManualDateChange()"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="input-notes" class="block text-xs font-semibold text-slate-600 mb-1">
+              Observações / Ação Corretiva (Opcional)
+            </label>
+            <input
+              type="text"
+              id="input-notes"
+              placeholder="Ex: Bico ajustado; Anel de centragem OK; Necessita calço..."
+              oninput="handleMeasureInput()"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <!-- Botões de Ação -->
+          <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
+            <button
+              type="button"
+              onclick="clearCurrentMachine()"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition"
+            >
+              Limpar Esta Máquina
+            </button>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onclick="saveCurrentMachine(false)"
+                class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition"
+              >
+                Salvar Registro
+              </button>
+              <button
+                type="button"
+                onclick="saveCurrentMachine(true)"
+                class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-sm hover:shadow transition flex items-center gap-2"
+              >
+                <span>Salvar e Próxima Máquina</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Diagrama Técnico Vetorial & Diagnóstico Visual (5 colunas) -->
+        <div class="lg:col-span-5 space-y-5">
+          <!-- Card do Diagrama Técnico Interativo -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-800">Esquema de Medição (4 Pontos)</h3>
+                <p class="text-xs text-slate-500">1: Anel de Centragem / Furo • 2: Bico de Injeção</p>
+              </div>
+              <span class="text-[11px] font-mono bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg border border-slate-200">
+                Vista Frontal
+              </span>
+            </div>
+
+            <!-- SVG Técnico baseado na imagem enviada pelo usuário (Placa + Anel + Sextavado + Bico + Cotas A, B, C, D) -->
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-2 flex items-center justify-center">
+              <svg id="tech-diagram" viewBox="0 0 420 380" class="w-full max-w-[390px] h-auto select-none">
+                <defs>
+                  <!-- Marcadores de seta dupla para cotas técnicas -->
+                  <marker id="arrow-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 10 1.5 L 1 5 L 10 8.5 z" fill="currentColor" />
+                  </marker>
+                  <marker id="arrow-end" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="currentColor" />
+                  </marker>
+                </defs>
+
+                <!-- Placa Fixa Quadrada -->
+                <rect x="45" y="35" width="310" height="310" rx="6" fill="#ffffff" stroke="#334155" stroke-width="2" />
+
+                <!-- Linhas de Centro Tracejadas de Referência -->
+                <line x1="200" y1="25" x2="200" y2="355" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
+                <line x1="35" y1="190" x2="365" y2="190" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
+
+                <!-- Item 1: Furo da Placa / Anel de Centragem Externo -->
+                <circle cx="200" cy="190" r="95" fill="#f8fafc" stroke="#1e293b" stroke-width="2.2" />
+
+                <!-- Linhas de Chamada Técnicas (1 e 2) idênticas ao desenho -->
+                <polyline points="170,130 65,130" fill="none" stroke="#475569" stroke-width="1.2" />
+                <circle cx="170" cy="130" r="2.5" fill="#475569" />
+                <rect x="12" y="119" width="22" height="22" rx="4" fill="#1e293b" />
+                <text x="23" y="134" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold" font-family="Inter, sans-serif">1</text>
+                <line x1="34" y1="130" x2="65" y2="130" stroke="#475569" stroke-width="1.2" />
+
+                <!-- Conjunto Móvel do Bico (Item 2): Desloca levemente conforme a diferença medida -->
+                <g id="nozzle-assembly" transform="translate(0, 0)" style="transition: transform 0.3s ease;">
+                  <!-- Sextavado do Bico -->
+                  <polygon
+                    points="200,152 233,171 233,209 200,228 167,209 167,171"
+                    fill="#ffffff"
+                    stroke="#1e293b"
+                    stroke-width="1.8"
+                  />
+                  <!-- Orifício Central do Bico -->
+                  <circle cx="200" cy="190" r="14" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.8" />
+                </g>
+
+                <!-- Linha de Chamada 2 (Centro do Bico) -->
+                <line x1="34" y1="190" x2="195" y2="190" stroke="#475569" stroke-width="1.2" />
+                <rect x="12" y="179" width="22" height="22" rx="4" fill="#1e293b" />
+                <text x="23" y="194" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold" font-family="Inter, sans-serif">2</text>
+
+                <!-- ========================================================= -->
+                <!-- COTA SUPERIOR (A)                                         -->
+                <!-- ========================================================= -->
+                <g id="dim-group-top" class="svg-highlight text-blue-600">
+                  <!-- Linhas de extensão para a direita (como no desenho) -->
+                  <line x1="200" y1="95" x2="388" y2="95" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
+                  <line x1="200" y1="176" x2="345" y2="176" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
+                  <!-- Seta Vertical A -->
+                  <line x1="322" y1="99" x2="322" y2="172" stroke="currentColor" stroke-width="2" marker-start="url(#arrow-start)" marker-end="url(#arrow-end)" />
+                  <rect x="330" y="121" width="76" height="26" rx="5" fill="#eff6ff" stroke="currentColor" stroke-width="1.2" />
+                  <text x="368" y="132" text-anchor="middle" fill="#1e40af" font-size="9" font-weight="700">SUP (A)</text>
+                  <text id="svg-val-top" x="368" y="143" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">--</text>
+                </g>
+
+                <!-- ========================================================= -->
+                <!-- COTA INFERIOR (B)                                         -->
+                <!-- ========================================================= -->
+                <g id="dim-group-bottom" class="svg-highlight text-blue-600">
+                  <line x1="200" y1="204" x2="388" y2="204" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
+                  <line x1="200" y1="285" x2="388" y2="285" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
+                  <!-- Seta Vertical B -->
+                  <line x1="342" y1="208" x2="342" y2="281" stroke="currentColor" stroke-width="2" marker-start="url(#arrow-start)" marker-end="url(#arrow-end)" />
+                  <rect x="350" y="232" width="64" height="26" rx="5" fill="#eff6ff" stroke="currentColor" stroke-width="1.2" />
+                  <text x="382" y="243" text-anchor="middle" fill="#1e40af" font-size="9" font-weight="700">INF (B)</text>
+                  <text id="svg-val-bottom" x="382" y="254" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">--</text>
+                </g>
+
+                <!-- ========================================================= -->
+                <!-- COTA ESQUERDA (C)                                         -->
+                <!-- ========================================================= -->
+                <g id="dim-group-left" class="svg-highlight text-indigo-600">
+                  <line x1="105" y1="190" x2="105" y2="332" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
+                  <line x1="186" y1="190" x2="186" y2="332" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
+                  <!-- Seta Horizontal C -->
+                  <line x1="109" y1="316" x2="182" y2="316" stroke="currentColor" stroke-width="2" marker-start="url(#arrow-start)" marker-end="url(#arrow-end)" />
+                  <rect x="96" y="325" width="88" height="26" rx="5" fill="#eef2ff" stroke="currentColor" stroke-width="1.2" />
+                  <text x="140" y="336" text-anchor="middle" fill="#3730a3" font-size="9" font-weight="700">ESQ (C)</text>
+                  <text id="svg-val-left" x="140" y="347" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">--</text>
+                </g>
+
+                <!-- ========================================================= -->
+                <!-- COTA DIREITA (D)                                          -->
+                <!-- ========================================================= -->
+                <g id="dim-group-right" class="svg-highlight text-indigo-600">
+                  <line x1="214" y1="190" x2="214" y2="332" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
+                  <line x1="295" y1="190" x2="295" y2="332" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
+                  <!-- Seta Horizontal D -->
+                  <line x1="218" y1="316" x2="291" y2="316" stroke="currentColor" stroke-width="2" marker-start="url(#arrow-start)" marker-end="url(#arrow-end)" />
+                  <rect x="216" y="325" width="88" height="26" rx="5" fill="#eef2ff" stroke="currentColor" stroke-width="1.2" />
+                  <text x="260" y="336" text-anchor="middle" fill="#3730a3" font-size="9" font-weight="700">DIR (D)</text>
+                  <text id="svg-val-right" x="260" y="347" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">--</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Card de Diagnóstico Consolidado da Máquina -->
+          <div id="diagnosis-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Diagnóstico de Centralização</span>
+              <span id="diag-status-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+                Pendente
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+                <span class="text-[11px] font-semibold text-slate-500 block">Desvio Vertical</span>
+                <span id="diag-val-v" class="text-lg font-mono font-extrabold text-slate-800 tabular-nums">—</span>
+                <span id="diag-note-v" class="text-[11px] text-slate-500 block mt-0.5">Sup vs Inf</span>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+                <span class="text-[11px] font-semibold text-slate-500 block">Desvio Horizontal</span>
+                <span id="diag-val-h" class="text-lg font-mono font-extrabold text-slate-800 tabular-nums">—</span>
+                <span id="diag-note-h" class="text-[11px] text-slate-500 block mt-0.5">Esq vs Dir</span>
+              </div>
+            </div>
+
+            <p id="diag-summary-text" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
+              Preencha as 4 medidas (Superior, Inferior, Esquerda e Direita) para calcular automaticamente as diferenças e validar a tolerância.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PÁGINA 2: RELATÓRIO GERAL (33 MÁQUINAS) & IMPRESSÃO / PDF             -->
+    <!-- ===================================================================== -->
+    <section id="view-relatorio" class="hidden space-y-6">
+
+      <!-- Barra de Controles e Exportação (Oculta na impressão) -->
+      <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <div>
+            <label for="report-filter" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              Filtrar Exibição
+            </label>
+            <select
+              id="report-filter"
+              onchange="renderReportTable()"
+              class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">Todas as 33 Máquinas</option>
+              <option value="measured">Apenas Máquinas Aferidas</option>
+              <option value="out">Apenas Fora de Tolerância</option>
+              <option value="ok">Apenas Conformes (OK)</option>
+              <option value="pending">Apenas Pendentes</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-end gap-2 pt-4 sm:pt-5">
+            <button
+              type="button"
+              onclick="exportBackupJSON()"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition flex items-center gap-1.5"
+              title="Baixar arquivo de segurança com os dados das 33 máquinas"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Exportar Backup
+            </button>
+
+            <label class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              Importar Backup
+              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+
+            <button
+              type="button"
+              onclick="confirmResetAll()"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition"
+            >
+              Zerar Tudo
+            </button>
+          </div>
+        </div>
+
+        <!-- Botão Principal: Imprimir / Salvar PDF -->
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            onclick="printReport()"
+            class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md hover:shadow-lg transition flex items-center justify-center gap-2.5"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            <span>Imprimir / Gerar PDF (A4)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Folha do Relatório Técnico (Formatada para Tela e Impressão A4) -->
+      <div class="print-container bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
+
+        <!-- Cabeçalho Técnico do Documento -->
+        <div class="border-b-2 border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-blue-700 block">
+              Relatório de Controle Dimensional — Manutenção / Processo
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
+              Aferição de Centralização de Máquinas Injetoras (33 Unidades)
+            </h2>
+            <p class="text-xs text-slate-600 mt-1">
+              Medição das 4 extremidades (Superior, Inferior, Esquerda e Direita) entre o anel de centragem/furo da placa fixa e o bico de injeção.
+            </p>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs space-y-1 shrink-0">
+            <div><strong class="text-slate-700">Data de Emissão:</strong> <span id="report-emission-date" class="font-mono"></span></div>
+            <div><strong class="text-slate-700">Setor:</strong> <span id="report-sector-display">Injeção Plástica</span></div>
+            <div><strong class="text-slate-700">Tolerância Máx.:</strong> <span id="report-tol-display" class="font-mono font-bold text-blue-700">0,10 mm</span></div>
+          </div>
+        </div>
+
+        <!-- Cards de Resumo Estatístico -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <span class="text-[11px] font-bold uppercase text-slate-500 block">Total do Parque</span>
+            <span class="text-xl font-extrabold text-slate-900 font-mono">33 Máquinas</span>
+          </div>
+          <div class="rounded-xl border border-blue-200 bg-blue-50/70 p-3">
+            <span class="text-[11px] font-bold uppercase text-blue-700 block">Máquinas Aferidas</span>
+            <span id="stat-measured" class="text-xl font-extrabold text-blue-900 font-mono">0 / 33</span>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+            <span class="text-[11px] font-bold uppercase text-emerald-700 block">Conformes (OK)</span>
+            <span id="stat-ok" class="text-xl font-extrabold text-emerald-900 font-mono">0</span>
+          </div>
+          <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-3">
+            <span class="text-[11px] font-bold uppercase text-rose-700 block">Fora de Tolerância</span>
+            <span id="stat-out" class="text-xl font-extrabold text-rose-900 font-mono">0</span>
+          </div>
+        </div>
+
+        <!-- Tabela Completa das 33 Máquinas -->
+        <div class="overflow-x-auto">
+          <table class="report-table w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-800 text-white text-[11px] uppercase tracking-wider">
+                <th class="py-2.5 px-3 border border-slate-700 w-12 text-center">Nº</th>
+                <th class="py-2.5 px-3 border border-slate-700">Máquina / Tag</th>
+                <th class="py-2.5 px-2.5 border border-slate-700 text-right">Superior<br><span class="font-normal text-slate-300">(mm)</span></th>
+                <th class="py-2.5 px-2.5 border border-slate-700 text-right">Inferior<br><span class="font-normal text-slate-300">(mm)</span></th>
+                <th class="py-2.5 px-2.5 border border-slate-700 text-right bg-slate-900">Dif. Vert.<br><span class="font-normal text-blue-300">(|Sup−Inf|)</span></th>
+                <th class="py-2.5 px-2.5 border border-slate-700 text-right">Esquerda<br><span class="font-normal text-slate-300">(mm)</span></th>
+                <th class="py-2.5 px-2.5 border border-slate-700 text-right">Direita<br><span class="font-normal text-slate-300">(mm)</span></th>
+                <th class="py-2.5 px-2.5 border border-slate-700 text-right bg-slate-900">Dif. Horiz.<br><span class="font-normal text-indigo-300">(|Esq−Dir|)</span></th>
+                <th class="py-2.5 px-3 border border-slate-700 text-center">Status</th>
+                <th class="py-2.5 px-3 border border-slate-700">Técnico / Observações</th>
+                <th class="no-print py-2.5 px-2 border border-slate-700 text-center">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="report-table-body" class="divide-y divide-slate-200 tabular-nums">
+              <!-- Linhas renderizadas via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Rodapé Técnico e Campos de Assinatura -->
+        <div class="signature-block pt-6 mt-6 border-t border-slate-300 grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs text-slate-700">
+          <div>
+            <label class="no-print block text-[11px] font-semibold text-slate-500 mb-1">Nome do Técnico Executor:</label>
+            <input
+              type="text"
+              id="sig-tech-input"
+              placeholder="Assinatura / Nome do Técnico"
+              oninput="syncSignatures()"
+              class="no-print w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs mb-3"
+            />
+            <div class="mt-8 border-t border-slate-800 pt-1.5 text-center">
+              <strong id="sig-tech-display" class="block text-slate-900">Responsável pela Aferição</strong>
+              <span class="text-[11px] text-slate-500">Técnico de Manutenção / Processo</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="no-print block text-[11px] font-semibold text-slate-500 mb-1">Nome do Supervisor / Líder:</label>
+            <input
+              type="text"
+              id="sig-sup-input"
+              placeholder="Assinatura / Nome do Supervisor"
+              oninput="syncSignatures()"
+              class="no-print w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs mb-3"
+            />
+            <div class="mt-8 border-t border-slate-800 pt-1.5 text-center">
+              <strong id="sig-sup-display" class="block text-slate-900">Visto da Supervisão / Qualidade</strong>
+              <span class="text-[11px] text-slate-500">Aprovação Técnica</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col justify-center text-[11px] text-slate-600 space-y-1">
+            <strong class="text-slate-800">Critério de Avaliação:</strong>
+            <p>• <strong>Diferença Vertical:</strong> |Superior − Inferior|</p>
+            <p>• <strong>Diferença Horizontal:</strong> |Esquerda − Direita|</p>
+            <p>• <strong>Aprovado (OK):</strong> Ambas as diferenças ≤ <span id="footer-tol-ref" class="font-mono font-bold">0,10 mm</span>.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PÁGINA 3: HISTÓRICO DE AFERIÇÕES & ANÁLISE DE PADRÃO DE DESVIO        -->
+    <!-- ===================================================================== -->
+    <section id="view-historico" class="hidden space-y-6">
+
+      <!-- Cabeçalho e Ações Rápidas do Histórico -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-indigo-600 block">
+            Engenharia de Manutenção • Confiabilidade & Tendência
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">
+            Histórico de Aferições e Padrão de Perda de Centralização
+          </h2>
+          <p class="text-xs text-slate-500 mt-1">
+            Toda vez que você clica em <strong>Salvar Registro</strong> em uma máquina completa, a medição fica gravada na linha do tempo para análise comparativa.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onclick="snapshotAllCurrentToHistory()"
+            class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition flex items-center gap-2 cursor-pointer"
+            title="Grava um ciclo no histórico com todas as máquinas atualmente preenchidas"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            Gravar Ciclo Atual no Histórico
+          </button>
+        </div>
+      </div>
+
+      <!-- Painel de Análise de Padrão de Desvio: Mapa 2D (Alvo) + Indicadores Direcionais -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+        <!-- Mapa de Dispersão 2D (Alvo de Centralização do Parque) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Mapa de Dispersão dos Bicos (Parque Atual)</h3>
+              <p class="text-xs text-slate-500">Posição relativa de cada máquina aferida frente ao centro ideal</p>
+            </div>
+            <span class="text-[11px] font-mono bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-md border border-indigo-200 shrink-0">
+               Escala ±1,5 mm
+            </span>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 flex items-center justify-center">
+            <svg id="pattern-scatter-svg" viewBox="0 0 320 320" class="w-full max-w-[300px] h-auto select-none">
+              <!-- Círculos de referência (1,5mm / 1,0mm / 0,5mm) -->
+              <circle cx="160" cy="160" r="120" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+              <circle cx="160" cy="160" r="80" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" />
+              <circle cx="160" cy="160" r="40" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" />
+              <!-- Zona Verde de Tolerância -->
+              <circle id="scatter-tol-circle" cx="160" cy="160" r="12" fill="#dcfce7" stroke="#10b981" stroke-width="1.5" />
+
+              <!-- Eixos -->
+              <line x1="25" y1="160" x2="295" y2="160" stroke="#94a3b8" stroke-width="1" />
+              <line x1="160" y1="25" x2="160" y2="295" stroke="#94a3b8" stroke-width="1" />
+
+              <!-- Rótulos Direcionais -->
+              <text x="160" y="16" text-anchor="middle" fill="#334155" font-size="9.5" font-weight="700">FOLGA MAIOR NO INFERIOR (Bico Alto)</text>
+              <text x="160" y="311" text-anchor="middle" fill="#334155" font-size="9.5" font-weight="700">FOLGA MAIOR NO SUPERIOR (Bico Baixo)</text>
+              <text x="8" y="156" text-anchor="start" fill="#475569" font-size="8.5" font-weight="700">ESQ.</text>
+              <text x="312" y="156" text-anchor="end" fill="#475569" font-size="8.5" font-weight="700">DIR.</text>
+
+              <!-- Pontos das Máquinas (Renderizados via JS) -->
+              <g id="scatter-points-layer"></g>
+            </svg>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Centro Verde: Dentro da Tolerância
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Ponto Vermelho: Fora de Tolerância
+            </span>
+          </div>
+        </div>
+
+        <!-- Diagnóstico Estatístico de Padrão de Desvio -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col justify-between space-y-4">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Diagnóstico Automático de Padrão Mecânico</h3>
+            <p class="text-xs text-slate-500">Identifica se as máquinas estão perdendo centralização sempre para o mesmo lado</p>
+          </div>
+
+          <!-- Cards Eixo Vertical e Horizontal -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Padrão Vertical -->
+            <div class="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-blue-800">Padrão Vertical (Sup × Inf)</span>
+                <span id="pattern-v-avg" class="font-mono text-xs font-bold bg-white text-blue-900 px-2 py-0.5 rounded-md border border-blue-200">Média: —</span>
+              </div>
+              <div class="space-y-1.5 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-slate-600">Folga maior no <strong>Superior</strong> (Bico baixo):</span>
+                  <strong id="pattern-v-top-count" class="font-mono text-slate-900">0 máq.</strong>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-600">Folga maior no <strong>Inferior</strong> (Bico alto):</span>
+                  <strong id="pattern-v-bot-count" class="font-mono text-slate-900">0 máq.</strong>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-600">Centralizadas no eixo vertical:</span>
+                  <strong id="pattern-v-ok-count" class="font-mono text-emerald-700">0 máq.</strong>
+                </div>
+              </div>
+              <p id="pattern-v-conclusion" class="text-xs font-medium text-blue-950 bg-white/90 rounded-xl p-2.5 border border-blue-100">
+                Aguardando dados para análise vertical.
+              </p>
+            </div>
+
+            <!-- Padrão Horizontal -->
+            <div class="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-800">Padrão Horizontal (Esq × Dir)</span>
+                <span id="pattern-h-avg" class="font-mono text-xs font-bold bg-white text-indigo-900 px-2 py-0.5 rounded-md border border-indigo-200">Média: —</span>
+              </div>
+              <div class="space-y-1.5 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-slate-600">Folga maior à <strong>Esquerda</strong>:</span>
+                  <strong id="pattern-h-left-count" class="font-mono text-slate-900">0 máq.</strong>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-600">Folga maior à <strong>Direita</strong>:</span>
+                  <strong id="pattern-h-right-count" class="font-mono text-slate-900">0 máq.</strong>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-600">Centralizadas no eixo horizontal:</span>
+                  <strong id="pattern-h-ok-count" class="font-mono text-emerald-700">0 máq.</strong>
+                </div>
+              </div>
+              <p id="pattern-h-conclusion" class="text-xs font-medium text-indigo-950 bg-white/90 rounded-xl p-2.5 border border-indigo-100">
+                Aguardando dados para análise horizontal.
+              </p>
+            </div>
+          </div>
+
+          <!-- Ranking das Máquinas Mais Críticas -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-600 block">
+              Top 5 Maiores Desvios Atuais (Prioridade de Intervenção)
+            </span>
+            <div id="pattern-top-offenders" class="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-1">
+              <!-- Preenchido via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabela Completa da Linha do Tempo de Histórico -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Linha do Tempo de Aferições Registradas</h3>
+            <p class="text-xs text-slate-500">Consulte a evolução de cada injetora ao longo das manutenções</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="history-machine-filter" class="text-xs font-semibold text-slate-600">Filtrar Máquina:</label>
+            <select
+              id="history-machine-filter"
+              onchange="renderHistoryView()"
+              class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="all">Todas as Máquinas (01 a 33)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
+            <thead>
+              <tr class="bg-slate-800 text-white text-[11px] uppercase tracking-wider">
+                <th class="py-2.5 px-3 border border-slate-700">Data / Hora</th>
+                <th class="py-2.5 px-3 border border-slate-700">Máquina</th>
+                <th class="py-2.5 px-2.5 border border-slate-700 text-right">Sup (A)</th>
+                <th class="py-2.5 px-2.5 border border-slate-700 text-right">Inf (B)</th>
+                <th class="py-2.5 px-2.5 border border-slate-700 text-right bg-slate-900">Dif. Vert.</th>
+                <th class="py-2.5 px-2.5 border border-slate-700 text-right">Esq (C)</th>
+                <th class="py-2.5 px-2.5 border border-slate-700 text-right">Dir (D)</th>
+                <th class="py-2.5 px-2.5 border border-slate-700 text-right bg-slate-900">Dif. Horiz.</th>
+                <th class="py-2.5 px-3 border border-slate-700">Tendência / Técnico</th>
+                <th class="py-2.5 px-2 border border-slate-700 text-center">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body" class="divide-y divide-slate-200">
+              <!-- Preenchido via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Modal Rápido de Histórico de Uma Máquina Específica -->
+  <div id="machine-history-modal" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full p-5 sm:p-6 border border-slate-200 space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 block">Histórico Individual de Centralização</span>
+          <h3 id="modal-hist-title" class="text-lg font-extrabold text-slate-900">Injetora 01</h3>
+          <p id="modal-hist-subtitle" class="text-xs text-slate-500 mt-0.5">Evolução das aferições salvas nesta máquina</p>
+        </div>
+        <button onclick="closeMachineHistoryModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="modal-hist-content" class="overflow-y-auto flex-1 space-y-2.5 pr-1">
+        <!-- Lista de registros históricos da máquina -->
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onclick="recordCurrentMachineSnapshotManual()"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition cursor-pointer"
+        >
+          + Gravar Medição Atual no Histórico
+        </button>
+        <button
+          type="button"
+          onclick="closeMachineHistoryModal()"
+          class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+        >
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contêiner de Notificações (Toasts) -->
+  <div id="toast-container" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Modal de Confirmação (Limpar / Zerar) -->
+  <div id="confirm-modal" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="bg-rose-100 text-rose-600 p-2 rounded-xl shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="confirm-modal-title" class="text-base font-bold text-slate-900">Confirmar ação</h3>
+          <p id="confirm-modal-msg" class="text-xs text-slate-600 mt-1 leading-relaxed">Tem certeza que deseja continuar?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button
+          type="button"
+          onclick="closeConfirmModal()"
+          class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          id="confirm-modal-ok"
+          class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition shadow-xs"
+        >
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO, MESCLAGEM INTELIGENTE POR MÁQUINA E HISTÓRICO SINCRONIZADO
+    // =========================================================================
+    const STORAGE_KEY = 'injetoras_centralizacao_v1';
+    const DIRTY_SYNC_KEY = 'injetoras_has_unsynced_v1';
+    const TEAM_CODE_KEY = 'injetoras_team_code_v1';
+    const SHEETS_URL_KEY = 'injetoras_sheets_url_v1';
+    const TOTAL_MACHINES = 33;
+    const MAX_HISTORY_PER_MACHINE = 15;
+
+    // URL oficial do Google Apps Script configurada automaticamente para toda a equipe
+    const DEFAULT_SHEETS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzjbdI4-JD-r7zU2DHYja6Cu_OJ9BeLTtdtVDJ1cIXzUgx8UCqkwCopmACXfWa3YxlzWQ/exec';
+    const DEFAULT_TEAM_CODE = 'INJETORAGERAL';
+
+    // Prioridade mínima (1000) para as 14 máquinas iniciais: nunca sobrescreve medições novas!
+    const SEED_PRIORITY_TS = 1000;
+    const INITIAL_SEED_MACHINES = {
+      1:  { top: '56,47', bottom: '56,47', left: '56,77', right: '56,08', technician: 'Johnnys', measuredAt: '2026-11-26T12:08' },
+      2:  { top: '56,10', bottom: '56,96', left: '57,20', right: '55,80', technician: 'Johnnys', measuredAt: '2026-11-26T12:08' },
+      3:  { top: '55,93', bottom: '56,62', left: '56,29', right: '56,24', technician: 'Johnnys', measuredAt: '2026-11-26T12:08' },
+      4:  { top: '56,37', bottom: '56,28', left: '56,31', right: '56,15', technician: 'Johnnys', measuredAt: '2026-11-26T12:08' },
+      5:  { top: '56,50', bottom: '56,80', left: '56,23', right: '57,13', technician: 'Johnnys', measuredAt: '2026-11-26T12:08' },
+      6:  { top: '56,19', bottom: '56,20', left: '55,89', right: '56,50', technician: 'Johnnys', measuredAt: '2026-11-26T12:08' },
+      8:  { top: '56,44', bottom: '56,18', left: '56,16', right: '56,35', technician: 'Johnnys', measuredAt: '2026-11-26T12:08' },
+      10: { top: '56,24', bottom: '56,28', left: '56,87', right: '56,68', technician: 'Johnnys', measuredAt: '2026-11-26T12:08' },
+      14: { top: '56,27', bottom: '56,56', left: '56,21', right: '56,51', technician: 'BRUNO MANUTENÇÃO', measuredAt: '2026-11-26T14:00' },
+      16: { top: '56,35', bottom: '56,28', left: '56,32', right: '56,33', technician: 'BRUNO MANUTENÇÃO', measuredAt: '2026-11-26T14:05' },
+      20: { top: '57,15', bottom: '56,68', left: '56,80', right: '56,96', technician: 'Johnnys', measuredAt: '2026-11-26T12:08' },
+      21: { top: '56,39', bottom: '56,48', left: '56,33', right: '56,57', technician: 'Johnnys', measuredAt: '2026-11-26T12:08' },
+      24: { top: '56,17', bottom: '56,12', left: '56,51', right: '55,90', technician: 'Johnnys', measuredAt: '2026-11-26T12:08' },
+      27: { top: '56,15', bottom: '55,88', left: '56,22', right: '55,85', technician: 'Johnnys', measuredAt: '2026-11-26T12:08' },
+    };
+
+    let appState = {
+      settings: {
+        sector: 'Injeção Plástica',
+        technician: '',
+        tolerance: 0.10,
+        sigTech: '',
+        sigSup: '',
+      },
+      selectedMachineId: 1,
+      machines: [],
+      updatedAt: 0,
+    };
+
+    let pendingConfirmCallback = null;
+    let cloudSaveTimer = null;
+    let autoSyncInterval = null;
+    let isSyncingNow = false;
+    let isApplyingRemoteUpdate = false;
+    let initialRemotePullDone = false;
+    let manualDateEditedForMachine = false;
+    let currentModalHistoryMachineId = 1;
+
+    function hasUnsyncedChanges() {
+      try {
+        return localStorage.getItem(DIRTY_SYNC_KEY) === '1';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function setUnsyncedChanges(flag) {
+      try {
+        if (flag) localStorage.setItem(DIRTY_SYNC_KEY, '1');
+        else localStorage.removeItem(DIRTY_SYNC_KEY);
+      } catch (e) {}
+    }
+
+    function getSheetsUrl() {
+      try {
+        const saved = (localStorage.getItem(SHEETS_URL_KEY) || '').trim();
+        return saved || DEFAULT_SHEETS_WEBAPP_URL;
+      } catch (e) {
+        return DEFAULT_SHEETS_WEBAPP_URL;
+      }
+    }
+
+    function getSavedTeamCode() {
+      try {
+        const saved = (localStorage.getItem(TEAM_CODE_KEY) || '').trim().toUpperCase();
+        return saved || DEFAULT_TEAM_CODE;
+      } catch (e) {
+        return DEFAULT_TEAM_CODE;
+      }
+    }
+
+    function setSavedTeamCode(code) {
+      const clean = (code || '').trim().toUpperCase() || DEFAULT_TEAM_CODE;
+      try {
+        localStorage.setItem(TEAM_CODE_KEY, clean);
+      } catch (e) {}
+      const badge = document.getElementById('cloud-team-badge');
+      if (badge) badge.textContent = clean;
+      return clean;
+    }
+
+    function updateCloudIndicator(status, customLabel) {
+      const dot = document.getElementById('cloud-status-dot');
+      const text = document.getElementById('cloud-status-text');
+      const badge = document.getElementById('cloud-team-badge');
+      if (!dot || !text) return;
+
+      if (badge) badge.textContent = getSavedTeamCode();
+      dot.className = 'w-2.5 h-2.5 rounded-full';
+
+      if (status === 'synced') {
+        dot.classList.add('bg-emerald-400');
+        text.textContent = customLabel || 'Planilha Sincronizada';
+      } else if (status === 'saving' || status === 'connecting') {
+        dot.classList.add('bg-blue-400', 'animate-pulse');
+        text.textContent = customLabel || 'Sincronizando...';
+      } else {
+        dot.classList.add('bg-amber-400');
+        text.textContent = customLabel || 'Pendente envio (salvo local)';
+      }
+    }
+
+    function openSyncModal() {
+      const modal = document.getElementById('sync-modal');
+      const urlInput = document.getElementById('sync-sheets-url-input');
+      const teamInput = document.getElementById('sync-team-code-input');
+      if (urlInput) urlInput.value = getSheetsUrl();
+      if (teamInput) teamInput.value = getSavedTeamCode();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSyncModal() {
+      const modal = document.getElementById('sync-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveSheetsConfig() {
+      const urlInput = document.getElementById('sync-sheets-url-input');
+      const teamInput = document.getElementById('sync-team-code-input');
+      const rawUrl = (urlInput ? urlInput.value : '').trim();
+      const rawTeam = (teamInput ? teamInput.value : '').trim().toUpperCase();
+
+      if (rawUrl && !rawUrl.startsWith('https://script.google.com/')) {
+        showToast('A URL deve começar com https://script.google.com/...', 'error');
+        return;
+      }
+
+      try {
+        if (rawUrl) localStorage.setItem(SHEETS_URL_KEY, rawUrl);
+        else localStorage.removeItem(SHEETS_URL_KEY);
+      } catch (e) {}
+
+      setSavedTeamCode(rawTeam || DEFAULT_TEAM_CODE);
+      closeSyncModal();
+      pullFromGoogleSheets(true);
+      startAutoSyncLoop();
+    }
+
+    // =========================================================================
+    // ESTRUTURA DE DADOS E MESCLAGEM INTELIGENTE (ANTI-PERDA DE DADOS)
+    // =========================================================================
+    function machineHasValues(m) {
+      if (!m) return false;
+      return Boolean(
+        String(m.top || '').trim() ||
+        String(m.bottom || '').trim() ||
+        String(m.left || '').trim() ||
+        String(m.right || '').trim() ||
+        String(m.notes || '').trim()
+      );
+    }
+
+    function buildHistoryEntryFromMachine(m, customId) {
+      return {
+        hid: customId || `${m.id}_${m.measuredAt || ''}_${m.top}_${m.bottom}_${m.left}_${m.right}`,
+        top: String(m.top || '').trim(),
+        bottom: String(m.bottom || '').trim(),
+        left: String(m.left || '').trim(),
+        right: String(m.right || '').trim(),
+        technician: String(m.technician || '').trim(),
+        measuredAt: m.measuredAt || getCurrentDateTimeLocal(),
+        notes: String(m.notes || '').trim(),
+        savedAt: Date.now(),
+      };
+    }
+
+    function mergeHistoryLists(histA, histB) {
+      const map = new Map();
+      const addList = (arr) => {
+        if (!Array.isArray(arr)) return;
+        arr.forEach((entry) => {
+          if (!entry || (!entry.top && !entry.bottom && !entry.left && !entry.right)) return;
+          const sig = entry.hid || `${entry.measuredAt || ''}|${entry.top}|${entry.bottom}|${entry.left}|${entry.right}|${entry.notes || ''}`;
+          if (!map.has(sig)) {
+            map.set(sig, { ...entry, hid: sig });
+          }
+        });
+      };
+      addList(histA);
+      addList(histB);
+
+      const combined = Array.from(map.values());
+      combined.sort((a, b) => {
+        const da = a.measuredAt ? new Date(a.measuredAt).getTime() : (a.savedAt || 0);
+        const db = b.measuredAt ? new Date(b.measuredAt).getTime() : (b.savedAt || 0);
+        return db - da;
+      });
+      return combined.slice(0, MAX_HISTORY_PER_MACHINE);
+    }
+
+    // Normaliza uma máquina garantindo que slots vazios tenham prioridade 0
+    function normalizeMachine(rawM, id, fallbackFilledTs = 2000) {
+      const numStr = String(id).padStart(2, '0');
+      const m = rawM && typeof rawM === 'object' ? rawM : {};
+      const hasVal = machineHasValues(m);
+      let ts = Number(m.updatedAt) || 0;
+
+      if (hasVal && ts === 0) {
+        // Registros existentes na planilha sem updatedAt individual ganham prioridade acima do seed (1000)
+        ts = fallbackFilledTs;
+      } else if (!hasVal && !m.cleared) {
+        // Máquina em branco nunca pode sobrescrever máquina preenchida!
+        ts = 0;
+      }
+
+      let history = Array.isArray(m.history) ? m.history : [];
+      // Garante que uma máquina já completa tenha ao menos seu registro base no histórico
+      if (hasVal && history.length === 0 && m.top && m.bottom && m.left && m.right) {
+        history = [
+          {
+            hid: `base_${id}_${m.top}_${m.bottom}_${m.left}_${m.right}`,
+            top: String(m.top).trim(),
+            bottom: String(m.bottom).trim(),
+            left: String(m.left).trim(),
+            right: String(m.right).trim(),
+            technician: String(m.technician || '').trim(),
+            measuredAt: m.measuredAt || '2026-11-26T12:08',
+            notes: String(m.notes || '').trim(),
+            savedAt: ts,
+          },
+        ];
+      }
+
+      return {
+        id,
+        name: String(m.name || '').trim() || `Injetora ${numStr}`,
+        top: String(m.top || '').trim(),
+        bottom: String(m.bottom || '').trim(),
+        left: String(m.left || '').trim(),
+        right: String(m.right || '').trim(),
+        technician: String(m.technician || '').trim(),
+        measuredAt: String(m.measuredAt || '').trim(),
+        notes: String(m.notes || '').trim(),
+        updatedAt: ts,
+        cleared: Boolean(m.cleared && !hasVal),
+        history,
+      };
+    }
+
+    // Mescla máquina por máquina entre o aparelho atual e a Planilha Google
+    function mergeMachinesState(localList, remoteList, remoteGlobalTs = 2000) {
+      const merged = [];
+      let changedComparedToLocal = false;
+      let changedComparedToRemote = false;
+
+      for (let i = 1; i <= TOTAL_MACHINES; i++) {
+        const loc = normalizeMachine(localList ? localList[i - 1] : null, i, 2500);
+        const rem = normalizeMachine(remoteList ? remoteList[i - 1] : null, i, Math.max(2000, Number(remoteGlobalTs) || 2000));
+
+        const mergedHist = mergeHistoryLists(loc.history, rem.history);
+        let winner;
+
+        if (rem.updatedAt > loc.updatedAt) {
+          winner = { ...rem, history: mergedHist };
+        } else if (loc.updatedAt > rem.updatedAt) {
+          winner = { ...loc, history: mergedHist };
+        } else {
+          // Mesmo timestamp: prefere a que tiver medidas preenchidas
+          winner = machineHasValues(rem) && !machineHasValues(loc)
+            ? { ...rem, history: mergedHist }
+            : { ...loc, history: mergedHist };
+        }
+
+        if (
+          winner.top !== loc.top ||
+          winner.bottom !== loc.bottom ||
+          winner.left !== loc.left ||
+          winner.right !== loc.right ||
+          winner.notes !== loc.notes ||
+          winner.history.length !== loc.history.length
+        ) {
+          changedComparedToLocal = true;
+        }
+
+        if (
+          winner.top !== rem.top ||
+          winner.bottom !== rem.bottom ||
+          winner.left !== rem.left ||
+          winner.right !== rem.right ||
+          winner.notes !== rem.notes ||
+          winner.history.length !== rem.history.length
+        ) {
+          changedComparedToRemote = true;
+        }
+
+        merged.push(winner);
+      }
+
+      return { merged, changedComparedToLocal, changedComparedToRemote };
+    }
+
+    // Inicializa lista das 33 máquinas
+    function createDefaultMachines(includeSeed = true, explicitClearTs = 0) {
+      const list = [];
+      for (let i = 1; i <= TOTAL_MACHINES; i++) {
+        const numStr = String(i).padStart(2, '0');
+        const seed = includeSeed ? INITIAL_SEED_MACHINES[i] : null;
+        const raw = {
+          id: i,
+          name: `Injetora ${numStr}`,
+          top: seed ? seed.top : '',
+          bottom: seed ? seed.bottom : '',
+          left: seed ? seed.left : '',
+          right: seed ? seed.right : '',
+          technician: seed ? seed.technician : '',
+          measuredAt: seed ? seed.measuredAt : '',
+          notes: '',
+          updatedAt: seed ? SEED_PRIORITY_TS : explicitClearTs,
+          cleared: explicitClearTs > 0,
+          history: [],
+        };
+        list.push(normalizeMachine(raw, i, SEED_PRIORITY_TS));
+      }
+      return list;
+    }
+
+    // Busca dados remotos crus da Planilha Google (usado no pull e antes do push)
+    async function fetchRemoteSheetRaw(teamCode) {
+      const url = getSheetsUrl();
+      const queryUrl = `${url}?action=load&teamCode=${encodeURIComponent(teamCode)}&_t=${Date.now()}`;
+      const response = await fetch(queryUrl, { method: 'GET' });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      return response.json();
+    }
+
+    // Envia estado mesclado para o Google Planilhas (sempre mesclando antes para jamais apagar outra máquina!)
+    async function pushToGoogleSheets(showFeedback = false) {
+      const url = getSheetsUrl();
+      if (!url) {
+        if (showFeedback) showToast('Configure primeiro a URL do Google Planilhas.', 'warning');
+        return;
+      }
+      if (!navigator.onLine) {
+        setUnsyncedChanges(true);
+        updateCloudIndicator('offline');
+        if (showFeedback) showToast('Sem internet no momento. Salvo no aparelho e enviará assim que reconectar.', 'warning');
+        return;
+      }
+      if (isSyncingNow) {
+        setUnsyncedChanges(true);
+        return;
+      }
+
+      const teamCode = getSavedTeamCode();
+      isSyncingNow = true;
+      updateCloudIndicator('saving');
+
+      try {
+        // 1. Lê primeiro o que está na Planilha para mesclar máquina por máquina antes de gravar!
+        try {
+          const remoteRes = await fetchRemoteSheetRaw(teamCode);
+          if (remoteRes && remoteRes.status === 'ok' && remoteRes.data && Array.isArray(remoteRes.data.machines)) {
+            const { merged, changedComparedToLocal } = mergeMachinesState(
+              appState.machines,
+              remoteRes.data.machines,
+              remoteRes.data.updatedAt
+            );
+            appState.machines = merged;
+            if (changedComparedToLocal) {
+              refreshUIAfterMerge(true);
+            }
+          }
+          initialRemotePullDone = true;
+        } catch (preReadErr) {
+          console.warn('Aviso ao ler antes de gravar:', preReadErr);
+        }
+
+        appState.updatedAt = Date.now();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+
+        // 2. Grava o conjunto completo já mesclado na Planilha Google
+        const bodyPayload = JSON.stringify({
+          action: 'save',
+          teamCode,
+          updatedAt: appState.updatedAt,
+          settings: appState.settings,
+          machines: appState.machines,
+        });
+
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: bodyPayload,
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const result = await response.json();
+        if (result && result.status === 'ok') {
+          setUnsyncedChanges(false);
+          updateCloudIndicator('synced');
+          if (showFeedback) showToast(`Sincronizado com a Planilha (${teamCode})!`, 'success');
+        } else {
+          throw new Error((result && result.message) || 'Resposta inválida do Apps Script');
+        }
+      } catch (err) {
+        console.error('Erro ao enviar para Google Planilhas:', err);
+        setUnsyncedChanges(true);
+        updateCloudIndicator('offline', 'Pendente envio (salvo local)');
+        if (showFeedback) showToast('Falha temporária na rede. Dados protegidos no aparelho; tentaremos reenviar automaticamente.', 'warning');
+      } finally {
+        isSyncingNow = false;
+      }
+    }
+
+    // Busca os dados da Planilha Google e mescla máquina por máquina
+    async function pullFromGoogleSheets(showFeedback = false, isBackgroundPoll = false) {
+      const url = getSheetsUrl();
+      if (!url) {
+        updateCloudIndicator('offline', 'Salvo no aparelho');
+        return;
+      }
+      if (!navigator.onLine || isSyncingNow || cloudSaveTimer !== null) {
+        if (!navigator.onLine) updateCloudIndicator('offline');
+        return;
+      }
+
+      // Se havia alterações locais pendentes que falharam antes, faz o ciclo completo (merge + push)
+      if (hasUnsyncedChanges()) {
+        await pushToGoogleSheets(showFeedback);
+        return;
+      }
+
+      const teamCode = getSavedTeamCode();
+      isSyncingNow = true;
+      if (!isBackgroundPoll) {
+        updateCloudIndicator('connecting', 'Sincronizando...');
+      }
+
+      try {
+        const result = await fetchRemoteSheetRaw(teamCode);
+        initialRemotePullDone = true;
+
+        if (result && result.status === 'ok' && result.data && Array.isArray(result.data.machines)) {
+          const remoteData = result.data;
+          const { merged, changedComparedToLocal, changedComparedToRemote } = mergeMachinesState(
+            appState.machines,
+            remoteData.machines,
+            remoteData.updatedAt
+          );
+
+          if (changedComparedToLocal) {
+            appState.machines = merged;
+            appState.settings = { ...appState.settings, ...(remoteData.settings || {}) };
+            appState.updatedAt = Math.max(Date.now(), Number(remoteData.updatedAt) || 0);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            refreshUIAfterMerge(isBackgroundPoll);
+            if (showFeedback) {
+              showToast(`Dados mesclados com a Planilha (${teamCode})!`, 'success');
+            } else if (isBackgroundPoll) {
+              showToast('Novas medidas recebidas de outro aparelho!', 'info');
+            }
+          }
+
+          if (changedComparedToRemote) {
+            isSyncingNow = false;
+            await pushToGoogleSheets(false);
+            return;
+          }
+
+          updateCloudIndicator('synced');
+          if (showFeedback && !changedComparedToLocal) {
+            showToast('Tudo sincronizado com a Planilha!', 'success');
+          }
+        } else if (result && result.status === 'empty') {
+          const hasAnyLocal = appState.machines.some((m) => machineHasValues(m));
+          isSyncingNow = false;
+          if (hasAnyLocal) {
+            await pushToGoogleSheets(showFeedback);
+          } else {
+            updateCloudIndicator('synced');
+          }
+          return;
+        }
+      } catch (err) {
+        console.error('Erro ao consultar Planilha Google:', err);
+        if (!isBackgroundPoll) {
+          updateCloudIndicator('offline', 'Offline (salvo local)');
+        }
+        if (showFeedback) showToast('Erro ao consultar a Planilha Google.', 'error');
+      } finally {
+        isSyncingNow = false;
+      }
+    }
+
+    function refreshUIAfterMerge(preserveFocusedInput = false) {
+      isApplyingRemoteUpdate = true;
+      try {
+        applySettingsToUI();
+        const activeId = document.activeElement ? document.activeElement.id : '';
+        const isTypingInForm = preserveFocusedInput && activeId && activeId.startsWith('input-');
+        if (!isTypingInForm) {
+          loadMachineIntoForm(appState.selectedMachineId, true);
+        }
+        renderMachineGrid();
+        updateHeaderHistoryBadge();
+        if (!document.getElementById('view-relatorio').classList.contains('hidden')) {
+          renderReportView();
+        }
+        if (!document.getElementById('view-historico').classList.contains('hidden')) {
+          renderHistoryView();
+        }
+      } finally {
+        isApplyingRemoteUpdate = false;
+      }
+    }
+
+    function startAutoSyncLoop() {
+      if (autoSyncInterval) clearInterval(autoSyncInterval);
+      autoSyncInterval = setInterval(() => {
+        if (document.visibilityState === 'visible' && getSheetsUrl()) {
+          pullFromGoogleSheets(false, true);
+        }
+      }, 4500);
+    }
+
+    // Carrega dados salvos do navegador normalizando timestamps individuais
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState.settings = { ...appState.settings, ...(parsed.settings || {}) };
+          appState.selectedMachineId = parsed.selectedMachineId || 1;
+          appState.updatedAt = Number(parsed.updatedAt) || SEED_PRIORITY_TS;
+          if (Array.isArray(parsed.machines) && parsed.machines.length === TOTAL_MACHINES) {
+            const hasAnyMeasurement = parsed.machines.some((m) => machineHasValues(m));
+            if (hasAnyMeasurement) {
+              appState.machines = parsed.machines.map((m, idx) => normalizeMachine(m, idx + 1, 2500));
+            } else {
+              appState.machines = createDefaultMachines(true);
+            }
+          } else {
+            appState.machines = createDefaultMachines(true);
+          }
+        } else {
+          appState.machines = createDefaultMachines(true);
+          appState.updatedAt = SEED_PRIORITY_TS;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        }
+      } catch (e) {
+        console.error('Erro ao carregar dados locais:', e);
+        appState.machines = createDefaultMachines(true);
+      }
+    }
+
+    // Salva no aparelho imediatamente e agenda sincronização mesclada com a Planilha
+    function persistState(skipCloudPush = false) {
+      try {
+        if (!isApplyingRemoteUpdate && !skipCloudPush) {
+          appState.updatedAt = Date.now();
+          setUnsyncedChanges(true);
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Erro ao salvar no localStorage:', e);
+      }
+
+      if (!skipCloudPush && !isApplyingRemoteUpdate && getSheetsUrl()) {
+        updateCloudIndicator('saving');
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(() => {
+          cloudSaveTimer = null;
+          pushToGoogleSheets(false);
+        }, 800);
+      }
+    }
+
+    // =========================================================================
+    // UTILITÁRIOS DE CÁLCULO, DATA/HORA E FORMATAÇÃO NUMÉRICA
+    // =========================================================================
+    function getCurrentDateTimeLocal() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
+    function parseDecimal(val) {
+      if (val === null || val === undefined) return NaN;
+      const cleaned = String(val).trim().replace(',', '.');
+      if (cleaned === '') return NaN;
+      const num = parseFloat(cleaned);
+      return Number.isFinite(num) ? num : NaN;
+    }
+
+    function formatMM(num, decimals = 2) {
+      if (!Number.isFinite(num)) return '—';
+      return num.toFixed(decimals).replace('.', ',');
+    }
+
+    function evaluateMachine(m, tolerance) {
+      const top = parseDecimal(m.top);
+      const bottom = parseDecimal(m.bottom);
+      const left = parseDecimal(m.left);
+      const right = parseDecimal(m.right);
+
+      const hasV = Number.isFinite(top) && Number.isFinite(bottom);
+      const hasH = Number.isFinite(left) && Number.isFinite(right);
+      const isComplete = hasV && hasH;
+      const hasAny = Number.isFinite(top) || Number.isFinite(bottom) || Number.isFinite(left) || Number.isFinite(right);
+
+      const diffV = hasV ? Math.abs(top - bottom) : null;
+      const diffH = hasH ? Math.abs(left - right) : null;
+
+      let dirV = 'Aguardando medidas';
+      if (hasV) {
+        if (diffV < 0.0001) dirV = 'Centralizado (0,00 mm)';
+        else if (top > bottom) dirV = `Folga +${formatMM(diffV)} mm no Superior`;
+        else dirV = `Folga +${formatMM(diffV)} mm no Inferior`;
+      }
+
+      let dirH = 'Aguardando medidas';
+      if (hasH) {
+        if (diffH < 0.0001) dirH = 'Centralizado (0,00 mm)';
+        else if (left > right) dirH = `Folga +${formatMM(diffH)} mm à Esquerda`;
+        else dirH = `Folga +${formatMM(diffH)} mm à Direita`;
+      }
+
+      const tol = Number.isFinite(tolerance) && tolerance >= 0 ? tolerance : 0.10;
+      const vOk = hasV ? diffV <= tol + 1e-9 : null;
+      const hOk = hasH ? diffH <= tol + 1e-9 : null;
+
+      let status = 'pending';
+      if (hasAny) {
+        if ((vOk === false) || (hOk === false)) {
+          status = 'out';
+        } else if (isComplete && vOk && hOk) {
+          status = 'ok';
+        } else {
+          status = 'partial';
+        }
+      }
+
+      return {
+        top,
+        bottom,
+        left,
+        right,
+        hasV,
+        hasH,
+        isComplete,
+        hasAny,
+        diffV,
+        diffH,
+        dirV,
+        dirH,
+        vOk,
+        hOk,
+        status,
+      };
+    }
+
+    // =========================================================================
+    // NAVEGAÇÃO ENTRE AS 3 ABAS E NOTIFICAÇÕES
+    // =========================================================================
+    function switchTab(tabName) {
+      const views = {
+        registro: document.getElementById('view-registro'),
+        relatorio: document.getElementById('view-relatorio'),
+        historico: document.getElementById('view-historico'),
+      };
+      const btns = {
+        registro: document.getElementById('tab-btn-registro'),
+        relatorio: document.getElementById('tab-btn-relatorio'),
+        historico: document.getElementById('tab-btn-historico'),
+      };
+
+      const activeClass = 'flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-blue-600 text-white shadow cursor-pointer';
+      const inactiveClass = 'flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-700/60 cursor-pointer';
+
+      Object.keys(views).forEach((k) => {
+        if (k === tabName) {
+          views[k].classList.remove('hidden');
+          btns[k].className = activeClass;
+        } else {
+          views[k].classList.add('hidden');
+          btns[k].className = inactiveClass;
+        }
+      });
+
+      if (tabName === 'registro') renderMachineGrid();
+      else if (tabName === 'relatorio') renderReportView();
+      else if (tabName === 'historico') renderHistoryView();
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        info: 'bg-slate-800 text-white border-slate-700',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+      };
+      toast.className = `pointer-events-auto rounded-xl px-4 py-3 text-xs font-semibold shadow-lg border flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // =========================================================================
+    // CONTROLE DO FORMULÁRIO E GRADE DAS 33 MÁQUINAS
+    // =========================================================================
+    function applySettingsToUI() {
+      document.getElementById('global-sector').value = appState.settings.sector || '';
+      document.getElementById('global-technician').value = appState.settings.technician || '';
+      document.getElementById('global-tolerance').value = formatMM(appState.settings.tolerance, 2);
+      document.getElementById('sig-tech-input').value = appState.settings.sigTech || appState.settings.technician || '';
+      document.getElementById('sig-sup-input').value = appState.settings.sigSup || '';
+      syncSignatures(true);
+    }
+
+    function saveGlobalSettings() {
+      appState.settings.sector = document.getElementById('global-sector').value;
+      appState.settings.technician = document.getElementById('global-technician').value;
+      if (!document.getElementById('sig-tech-input').value) {
+        document.getElementById('sig-tech-input').value = appState.settings.technician;
+        syncSignatures(true);
+      }
+      persistState(false);
+    }
+
+    function handleToleranceChange() {
+      const val = parseDecimal(document.getElementById('global-tolerance').value);
+      if (Number.isFinite(val) && val >= 0) {
+        appState.settings.tolerance = val;
+        persistState(false);
+        updateLiveCalculations();
+        renderMachineGrid();
+      }
+    }
+
+    function updateHeaderHistoryBadge() {
+      const totalHist = appState.machines.reduce((acc, m) => acc + (Array.isArray(m.history) ? m.history.length : 0), 0);
+      const badge = document.getElementById('header-history-count');
+      if (badge) badge.textContent = String(totalHist);
+
+      const curM = appState.machines.find((item) => item.id === appState.selectedMachineId);
+      const curCountEl = document.getElementById('current-machine-hist-count');
+      if (curCountEl && curM) {
+        curCountEl.textContent = String(Array.isArray(curM.history) ? curM.history.length : 0);
+      }
+    }
+
+    function renderMachineGrid() {
+      const grid = document.getElementById('machine-grid');
+      grid.innerHTML = '';
+      let measuredCount = 0;
+
+      appState.machines.forEach((m) => {
+        const evalRes = evaluateMachine(m, appState.settings.tolerance);
+        if (evalRes.isComplete) measuredCount++;
+
+        const isSelected = m.id === appState.selectedMachineId;
+        const numStr = String(m.id).padStart(2, '0');
+
+        let statusStyle = 'bg-slate-50 border-slate-200 text-slate-700 hover:border-blue-400';
+        let dotColor = 'bg-slate-300';
+
+        if (evalRes.status === 'ok') {
+          statusStyle = 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:border-emerald-500';
+          dotColor = 'bg-emerald-500';
+        } else if (evalRes.status === 'out') {
+          statusStyle = 'bg-rose-50 border-rose-300 text-rose-900 hover:border-rose-500';
+          dotColor = 'bg-rose-500';
+        } else if (evalRes.status === 'partial') {
+          statusStyle = 'bg-amber-50 border-amber-300 text-amber-900 hover:border-amber-500';
+          dotColor = 'bg-amber-500';
+        }
+
+        if (isSelected) {
+          statusStyle += ' ring-2 ring-blue-600 ring-offset-1 border-blue-600 font-extrabold';
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectMachine(m.id);
+        btn.className = `rounded-xl border py-2 px-1 flex flex-col items-center justify-center transition-all text-xs font-mono cursor-pointer ${statusStyle}`;
+        btn.innerHTML = `
+          <span class="w-2 h-2 rounded-full ${dotColor} mb-1"></span>
+          <span>${numStr}</span>
+        `;
+        grid.appendChild(btn);
+      });
+
+      const pct = Math.round((measuredCount / TOTAL_MACHINES) * 100);
+      document.getElementById('progress-text').textContent = `${measuredCount} de ${TOTAL_MACHINES} aferidas`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('header-badge-count').textContent = `${measuredCount}/${TOTAL_MACHINES}`;
+      updateHeaderHistoryBadge();
+    }
+
+    // Trocar de máquina NÃO sobrescreve timestamps de máquinas que não foram alteradas!
+    function selectMachine(id) {
+      appState.selectedMachineId = id;
+      manualDateEditedForMachine = false;
+      persistState(true);
+      loadMachineIntoForm(id);
+      renderMachineGrid();
+    }
+
+    function navigateMachine(delta) {
+      let nextId = appState.selectedMachineId + delta;
+      if (nextId < 1) nextId = TOTAL_MACHINES;
+      if (nextId > TOTAL_MACHINES) nextId = 1;
+      selectMachine(nextId);
+    }
+
+    function loadMachineIntoForm(id, preserveDateIfEmpty = false) {
+      const m = appState.machines.find((item) => item.id === id);
+      if (!m) return;
+
+      const numStr = String(m.id).padStart(2, '0');
+      document.getElementById('current-machine-badge').textContent = `#${numStr}`;
+      document.getElementById('input-machine-name').value = m.name || `Injetora ${numStr}`;
+      document.getElementById('input-top').value = m.top || '';
+      document.getElementById('input-bottom').value = m.bottom || '';
+      document.getElementById('input-left').value = m.left || '';
+      document.getElementById('input-right').value = m.right || '';
+      document.getElementById('input-machine-tech').value = m.technician || '';
+      document.getElementById('input-notes').value = m.notes || '';
+
+      const dateInput = document.getElementById('input-machine-date');
+      if (m.measuredAt) {
+        dateInput.value = m.measuredAt;
+      } else if (!preserveDateIfEmpty) {
+        dateInput.value = getCurrentDateTimeLocal();
+      }
+
+      updateHeaderHistoryBadge();
+      updateLiveCalculations();
+    }
+
+    function stampCurrentTimeNow() {
+      const nowStr = getCurrentDateTimeLocal();
+      document.getElementById('input-machine-date').value = nowStr;
+      manualDateEditedForMachine = true;
+      saveCurrentFieldsToState(true);
+      showToast('Data e hora atualizadas!', 'info');
+    }
+
+    function handleManualDateChange() {
+      manualDateEditedForMachine = true;
+      saveCurrentFieldsToState(true);
+    }
+
+    // Salva os campos apenas quando houve modificação real nesta máquina específica
+    function saveCurrentFieldsToState(markMachineEdited = true) {
+      const m = appState.machines.find((item) => item.id === appState.selectedMachineId);
+      if (!m) return;
+
+      const newName = document.getElementById('input-machine-name').value.trim() || `Injetora ${String(m.id).padStart(2, '0')}`;
+      const newTop = document.getElementById('input-top').value.trim();
+      const newBottom = document.getElementById('input-bottom').value.trim();
+      const newLeft = document.getElementById('input-left').value.trim();
+      const newRight = document.getElementById('input-right').value.trim();
+      const newTech = document.getElementById('input-machine-tech').value.trim();
+      const newNotes = document.getElementById('input-notes').value.trim();
+      const dateInputVal = document.getElementById('input-machine-date').value;
+
+      const changed =
+        newName !== m.name ||
+        newTop !== m.top ||
+        newBottom !== m.bottom ||
+        newLeft !== m.left ||
+        newRight !== m.right ||
+        newTech !== m.technician ||
+        newNotes !== m.notes ||
+        (manualDateEditedForMachine && dateInputVal !== m.measuredAt);
+
+      if (!changed && !markMachineEdited) return;
+
+      m.name = newName;
+      m.top = newTop;
+      m.bottom = newBottom;
+      m.left = newLeft;
+      m.right = newRight;
+      m.technician = newTech;
+      m.notes = newNotes;
+
+      const hasAnyValue = Boolean(m.top || m.bottom || m.left || m.right || m.notes);
+      if (hasAnyValue) {
+        m.cleared = false;
+        if (!manualDateEditedForMachine && !isApplyingRemoteUpdate) {
+          const currentNow = getCurrentDateTimeLocal();
+          document.getElementById('input-machine-date').value = currentNow;
+          m.measuredAt = currentNow;
+        } else {
+          m.measuredAt = dateInputVal;
+        }
+        m.updatedAt = Date.now();
+      } else {
+        m.measuredAt = '';
+      }
+
+      persistState(false);
+    }
+
+    function handleMeasureInput() {
+      saveCurrentFieldsToState(true);
+      updateLiveCalculations();
+      renderMachineGrid();
+    }
+
+    // Registra uma aferição completa no histórico da máquina (evitando duplicata idêntica consecutiva)
+    function appendSnapshotToMachineHistory(m, forceNewTimestamp = false) {
+      const evalRes = evaluateMachine(m, appState.settings.tolerance);
+      if (!evalRes.isComplete) return false;
+
+      if (!Array.isArray(m.history)) m.history = [];
+      const latest = m.history[0];
+      const techToSave = m.technician || appState.settings.technician || '';
+
+      if (
+        !forceNewTimestamp &&
+        latest &&
+        latest.top === m.top &&
+        latest.bottom === m.bottom &&
+        latest.left === m.left &&
+        latest.right === m.right &&
+        (latest.notes || '') === (m.notes || '')
+      ) {
+        return false;
+      }
+
+      const measuredAt = forceNewTimestamp ? getCurrentDateTimeLocal() : (m.measuredAt || getCurrentDateTimeLocal());
+      const entry = {
+        hid: `h_${m.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        top: m.top,
+        bottom: m.bottom,
+        left: m.left,
+        right: m.right,
+        technician: techToSave,
+        measuredAt,
+        notes: m.notes || '',
+        savedAt: Date.now(),
+      };
+
+      m.history = [entry, ...m.history].slice(0, MAX_HISTORY_PER_MACHINE);
+      m.updatedAt = Date.now();
+      return true;
+    }
+
+    function saveCurrentMachine(goNext) {
+      saveCurrentFieldsToState(true);
+      const m = appState.machines.find((item) => item.id === appState.selectedMachineId);
+      if (m) {
+        const addedHist = appendSnapshotToMachineHistory(m, false);
+        if (addedHist) {
+          persistState(false);
+        }
+        showToast(
+          addedHist
+            ? `${m.name} salva na Planilha e registrada no Histórico!`
+            : `Registro da ${m.name} salvo!`,
+          'success'
+        );
+      }
+      renderMachineGrid();
+
+      if (goNext) {
+        const nextId = appState.selectedMachineId < TOTAL_MACHINES ? appState.selectedMachineId + 1 : 1;
+        selectMachine(nextId);
+      }
+    }
+
+    function clearCurrentMachine() {
+      const m = appState.machines.find((item) => item.id === appState.selectedMachineId);
+      if (!m) return;
+      openConfirmModal(
+        'Limpar Medições Atuais',
+        `Deseja apagar as medidas atuais de "${m.name}"? (O histórico anterior desta máquina será mantido).`,
+        () => {
+          m.top = '';
+          m.bottom = '';
+          m.left = '';
+          m.right = '';
+          m.notes = '';
+          m.measuredAt = '';
+          m.cleared = true;
+          m.updatedAt = Date.now();
+          manualDateEditedForMachine = false;
+          persistState(false);
+          loadMachineIntoForm(m.id);
+          renderMachineGrid();
+          showToast(`Medidas atuais da ${m.name} foram limpas.`, 'info');
+        }
+      );
+    }
+
+    // =========================================================================
+    // MODAL DE HISTÓRICO POR MÁQUINA & PÁGINA 3 (HISTÓRICO E PADRÕES)
+    // =========================================================================
+    function openMachineHistoryModal(machineId) {
+      currentModalHistoryMachineId = machineId;
+      const m = appState.machines.find((item) => item.id === machineId);
+      if (!m) return;
+
+      document.getElementById('modal-hist-title').textContent = `${m.name} (#${String(m.id).padStart(2, '0')})`;
+      renderModalHistoryContent(m);
+
+      const modal = document.getElementById('machine-history-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMachineHistoryModal() {
+      const modal = document.getElementById('machine-history-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function recordCurrentMachineSnapshotManual() {
+      const m = appState.machines.find((item) => item.id === currentModalHistoryMachineId);
+      if (!m) return;
+      if (m.id === appState.selectedMachineId) {
+        saveCurrentFieldsToState(true);
+      }
+      const evalRes = evaluateMachine(m, appState.settings.tolerance);
+      if (!evalRes.isComplete) {
+        showToast('Preencha as 4 extremidades da máquina antes de gravar no histórico.', 'warning');
+        return;
+      }
+      appendSnapshotToMachineHistory(m, true);
+      persistState(false);
+      renderModalHistoryContent(m);
+      renderMachineGrid();
+      showToast(`Nova aferição gravada no histórico da ${m.name}!`, 'success');
+    }
+
+    function deleteHistoryEntry(machineId, hid) {
+      const m = appState.machines.find((item) => item.id === machineId);
+      if (!m || !Array.isArray(m.history)) return;
+      m.history = m.history.filter((h) => h.hid !== hid);
+      m.updatedAt = Date.now();
+      persistState(false);
+      if (!document.getElementById('machine-history-modal').classList.contains('hidden')) {
+        renderModalHistoryContent(m);
+      }
+      renderHistoryView();
+      renderMachineGrid();
+      showToast('Registro removido do histórico.', 'info');
+    }
+
+    function renderModalHistoryContent(m) {
+      const container = document.getElementById('modal-hist-content');
+      const list = Array.isArray(m.history) ? m.history : [];
+      document.getElementById('modal-hist-subtitle').textContent = `${list.length} aferição(ões) registrada(s) nesta máquina`;
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500">
+            Nenhuma aferição salva no histórico desta máquina ainda. Preencha as 4 medidas e clique em <strong>Salvar Registro</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list
+        .map((entry, idx) => {
+          const ev = evaluateMachine(entry, appState.settings.tolerance);
+          const prevEntry = list[idx + 1];
+          let deltaText = '';
+          if (prevEntry) {
+            const prevEv = evaluateMachine(prevEntry, appState.settings.tolerance);
+            if (ev.hasV && prevEv.hasV && ev.hasH && prevEv.hasH) {
+              const dvChange = ev.diffV - prevEv.diffV;
+              const dhChange = ev.diffH - prevEv.diffH;
+              const fmtDelta = (d) => (d > 0.005 ? `+${formatMM(d)}` : d < -0.005 ? `-${formatMM(Math.abs(d))}` : '0,00');
+              deltaText = `<span class="text-[11px] font-mono text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">Δ Vert: ${fmtDelta(dvChange)} mm • Δ Horiz: ${fmtDelta(dhChange)} mm</span>`;
+            }
+          }
+
+          const dateLabel = entry.measuredAt
+            ? new Date(entry.measuredAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+            : 'Data não informada';
+
+          const statusBadge = ev.status === 'ok'
+            ? '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">OK</span>'
+            : '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800">FORA TOL.</span>';
+
+          return `
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-bold text-slate-800">${escapeHtml(dateLabel)}</span>
+                  ${statusBadge}
+                  ${idx === 0 ? '<span class="text-[10px] font-bold uppercase bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded">Mais Recente</span>' : ''}
+                </div>
+                <div class="flex items-center gap-2">
+                  ${deltaText}
+                  <button
+                    type="button"
+                    onclick="deleteHistoryEntry(${m.id}, '${escapeHtml(entry.hid)}')"
+                    class="text-[11px] text-rose-600 hover:underline font-semibold cursor-pointer"
+                  >
+                    Excluir
+                  </button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs font-mono bg-white rounded-lg p-2.5 border border-slate-200/80">
+                <div><span class="text-[10px] text-slate-400 block font-sans">SUP (A)</span><strong>${formatMM(ev.top)}</strong></div>
+                <div><span class="text-[10px] text-slate-400 block font-sans">INF (B)</span><strong>${formatMM(ev.bottom)}</strong></div>
+                <div><span class="text-[10px] text-blue-600 block font-sans font-bold">DIF. VERT</span><strong class="${ev.vOk ? 'text-emerald-700' : 'text-rose-700'}">${formatMM(ev.diffV)} mm</strong></div>
+                <div><span class="text-[10px] text-slate-400 block font-sans">ESQ (C)</span><strong>${formatMM(ev.left)}</strong></div>
+                <div><span class="text-[10px] text-slate-400 block font-sans">DIR (D)</span><strong>${formatMM(ev.right)}</strong></div>
+                <div><span class="text-[10px] text-indigo-600 block font-sans font-bold">DIF. HORIZ</span><strong class="${ev.hOk ? 'text-emerald-700' : 'text-rose-700'}">${formatMM(ev.diffH)} mm</strong></div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                <span>${escapeHtml(ev.dirV)} • ${escapeHtml(ev.dirH)}</span>
+                <span>${escapeHtml([entry.technician ? `Téc: ${entry.technician}` : '', entry.notes].filter(Boolean).join(' • '))}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function snapshotAllCurrentToHistory() {
+      let count = 0;
+      appState.machines.forEach((m) => {
+        if (appendSnapshotToMachineHistory(m, false)) {
+          count++;
+        }
+      });
+      if (count > 0) {
+        persistState(false);
+        renderHistoryView();
+        renderMachineGrid();
+        showToast(`${count} máquina(s) adicionada(s) à linha do tempo!`, 'success');
+      } else {
+        showToast('Todas as aferições atuais já constam no histórico.', 'info');
+      }
+    }
+
+    function populateHistoryFilterSelect() {
+      const sel = document.getElementById('history-machine-filter');
+      if (!sel || sel.options.length > 1) return;
+      appState.machines.forEach((m) => {
+        const opt = document.createElement('option');
+        opt.value = String(m.id);
+        opt.textContent = `#${String(m.id).padStart(2, '0')} — ${m.name}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderHistoryView() {
+      populateHistoryFilterSelect();
+      const tol = appState.settings.tolerance || 0.10;
+
+      // 1. Cálculo de Padrão Mecânico de Desvio nas Máquinas Aferidas
+      let vTop = 0, vBot = 0, vOk = 0, sumV = 0, countV = 0;
+      let hLeft = 0, hRight = 0, hOk = 0, sumH = 0, countH = 0;
+      const offenders = [];
+      const scatterPoints = [];
+
+      appState.machines.forEach((m) => {
+        const ev = evaluateMachine(m, tol);
+        if (ev.hasV) {
+          sumV += ev.diffV;
+          countV++;
+          if (ev.vOk) vOk++;
+          else if (ev.top > ev.bottom) vTop++;
+          else vBot++;
+        }
+        if (ev.hasH) {
+          sumH += ev.diffH;
+          countH++;
+          if (ev.hOk) hOk++;
+          else if (ev.left > ev.right) hLeft++;
+          else hRight++;
+        }
+        if (ev.isComplete) {
+          const worstAxis = Math.max(ev.diffV, ev.diffH);
+          offenders.push({ m, ev, worstAxis });
+          scatterPoints.push({
+            id: m.id,
+            // Se top > bottom, folga maior no Superior (bico mais baixo -> +Y no SVG)
+            dy: ev.top - ev.bottom,
+            // Se left > right, folga maior na Esquerda (bico mais à direita -> +X ou representamos lado da folga)
+            dx: ev.right - ev.left,
+            ok: ev.status === 'ok',
+          });
+        }
+      });
+
+      document.getElementById('pattern-v-avg').textContent = countV ? `Média: ${formatMM(sumV / countV)} mm` : 'Média: —';
+      document.getElementById('pattern-v-top-count').textContent = `${vTop} máq.`;
+      document.getElementById('pattern-v-bot-count').textContent = `${vBot} máq.`;
+      document.getElementById('pattern-v-ok-count').textContent = `${vOk} máq.`;
+
+      const vConc = document.getElementById('pattern-v-conclusion');
+      if (countV === 0) {
+        vConc.textContent = 'Nenhuma máquina com medição vertical completa.';
+      } else if (vBot > vTop && vBot >= 2) {
+        const pct = Math.round((vBot / countV) * 100);
+        vConc.innerHTML = `<strong>Tendência detectada (${pct}%):</strong> Predomínio de folga maior no <strong>Inferior</strong> (bico deslocado para cima em relação ao anel).`;
+      } else if (vTop > vBot && vTop >= 2) {
+        const pct = Math.round((vTop / countV) * 100);
+        vConc.innerHTML = `<strong>Tendência detectada (${pct}%):</strong> Predomínio de folga maior no <strong>Superior</strong> (recalque/queda do conjunto injetor).`;
+      } else {
+        vConc.textContent = 'Desvios verticais distribuídos sem tendência única predominante.';
+      }
+
+      document.getElementById('pattern-h-avg').textContent = countH ? `Média: ${formatMM(sumH / countH)} mm` : 'Média: —';
+      document.getElementById('pattern-h-left-count').textContent = `${hLeft} máq.`;
+      document.getElementById('pattern-h-right-count').textContent = `${hRight} máq.`;
+      document.getElementById('pattern-h-ok-count').textContent = `${hOk} máq.`;
+
+      const hConc = document.getElementById('pattern-h-conclusion');
+      if (countH === 0) {
+        hConc.textContent = 'Nenhuma máquina com medição horizontal completa.';
+      } else if (hLeft > hRight && hLeft >= 2) {
+        const pct = Math.round((hLeft / countH) * 100);
+        hConc.innerHTML = `<strong>Tendência detectada (${pct}%):</strong> Predomínio de folga maior à <strong>Esquerda</strong> (desalinhamento angular lateral recorrente).`;
+      } else if (hRight > hLeft && hRight >= 2) {
+        const pct = Math.round((hRight / countH) * 100);
+        hConc.innerHTML = `<strong>Tendência detectada (${pct}%):</strong> Predomínio de folga maior à <strong>Direita</strong>.`;
+      } else {
+        hConc.textContent = 'Desvios horizontais equilibrados entre esquerda e direita.';
+      }
+
+      // Renderiza Mapa 2D SVG (Alvo)
+      const scalePxPerMM = 80; // 1,50 mm = 120px
+      const tolRadius = Math.max(6, Math.min(80, tol * scalePxPerMM));
+      const tolCircle = document.getElementById('scatter-tol-circle');
+      if (tolCircle) tolCircle.setAttribute('r', tolRadius.toFixed(1));
+
+      const pointsLayer = document.getElementById('scatter-points-layer');
+      if (pointsLayer) {
+        pointsLayer.innerHTML = scatterPoints
+          .map((pt) => {
+            const cx = 160 + Math.max(-118, Math.min(118, -pt.dx * scalePxPerMM));
+            const cy = 160 + Math.max(-118, Math.min(118, pt.dy * scalePxPerMM));
+            const fill = pt.ok ? '#10b981' : '#f43f5e';
+            const num = String(pt.id).padStart(2, '0');
+            return `
+              <g class="cursor-pointer" onclick="openMachineHistoryModal(${pt.id})">
+                <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8.5" fill="${fill}" fill-opacity="0.9" stroke="#ffffff" stroke-width="1.5" />
+                <text x="${cx.toFixed(1)}" y="${(cy + 3).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="700" font-family="JetBrains Mono, monospace">${num}</text>
+              </g>
+            `;
+          })
+          .join('');
+      }
+
+      // Top 5 Maiores Desvios
+      offenders.sort((a, b) => b.worstAxis - a.worstAxis);
+      const topContainer = document.getElementById('pattern-top-offenders');
+      if (topContainer) {
+        const top5 = offenders.slice(0, 5);
+        topContainer.innerHTML = top5.length
+          ? top5
+              .map(
+                ({ m, ev, worstAxis }) => `
+              <button
+                type="button"
+                onclick="openMachineHistoryModal(${m.id})"
+                class="text-left rounded-xl bg-white border ${ev.status === 'ok' ? 'border-emerald-200' : 'border-rose-200'} p-2.5 hover:shadow-xs transition cursor-pointer"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-xs font-extrabold text-slate-900">#${String(m.id).padStart(2, '0')}</span>
+                  <span class="font-mono text-xs font-bold ${ev.status === 'ok' ? 'text-emerald-700' : 'text-rose-700'}">${formatMM(worstAxis)} mm</span>
+                </div>
+                <span class="text-[10px] text-slate-500 block mt-1 truncate">V: ${formatMM(ev.diffV)} • H: ${formatMM(ev.diffH)}</span>
+              </button>
+            `
+              )
+              .join('')
+          : '<span class="text-xs text-slate-500 col-span-5">Nenhuma máquina completa aferida ainda.</span>';
+      }
+
+      // 2. Renderiza Tabela da Linha do Tempo Completa
+      const filterVal = document.getElementById('history-machine-filter').value;
+      const allRows = [];
+      appState.machines.forEach((m) => {
+        if (filterVal !== 'all' && Number(filterVal) !== m.id) return;
+        const list = Array.isArray(m.history) ? m.history : [];
+        list.forEach((entry) => {
+          allRows.push({ machineId: m.id, machineName: m.name, entry });
+        });
+      });
+
+      allRows.sort((a, b) => {
+        const da = a.entry.measuredAt ? new Date(a.entry.measuredAt).getTime() : (a.entry.savedAt || 0);
+        const db = b.entry.measuredAt ? new Date(b.entry.measuredAt).getTime() : (b.entry.savedAt || 0);
+        return db - da;
+      });
+
+      const tbody = document.getElementById('history-table-body');
+      if (allRows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="10" class="py-8 text-center text-xs text-slate-500">
+              Nenhum registro histórico encontrado para este filtro.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = allRows
+        .map(({ machineId, machineName, entry }) => {
+          const ev = evaluateMachine(entry, tol);
+          const dateFmt = entry.measuredAt
+            ? new Date(entry.measuredAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
+            : '—';
+          const infoStr = [ev.dirV, ev.dirH, entry.technician ? `Téc: ${entry.technician}` : '', entry.notes].filter(Boolean).join(' • ');
+
+          return `
+            <tr class="bg-white hover:bg-slate-50">
+              <td class="py-2 px-3 border border-slate-200 font-mono text-xs text-slate-700 whitespace-nowrap">${escapeHtml(dateFmt)}</td>
+              <td class="py-2 px-3 border border-slate-200 font-semibold text-slate-900 whitespace-nowrap">
+                <button type="button" onclick="openMachineHistoryModal(${machineId})" class="text-indigo-700 hover:underline cursor-pointer">
+                  #${String(machineId).padStart(2, '0')} ${escapeHtml(machineName)}
+                </button>
+              </td>
+              <td class="py-2 px-2.5 border border-slate-200 text-right font-mono">${formatMM(ev.top)}</td>
+              <td class="py-2 px-2.5 border border-slate-200 text-right font-mono">${formatMM(ev.bottom)}</td>
+              <td class="py-2 px-2.5 border border-slate-200 text-right font-mono font-bold ${ev.vOk ? 'text-emerald-700 bg-emerald-50/50' : 'text-rose-700 bg-rose-50/60'}">${formatMM(ev.diffV)}</td>
+              <td class="py-2 px-2.5 border border-slate-200 text-right font-mono">${formatMM(ev.left)}</td>
+              <td class="py-2 px-2.5 border border-slate-200 text-right font-mono">${formatMM(ev.right)}</td>
+              <td class="py-2 px-2.5 border border-slate-200 text-right font-mono font-bold ${ev.hOk ? 'text-emerald-700 bg-emerald-50/50' : 'text-rose-700 bg-rose-50/60'}">${formatMM(ev.diffH)}</td>
+              <td class="py-2 px-3 border border-slate-200 text-xs text-slate-600">${escapeHtml(infoStr)}</td>
+              <td class="py-2 px-2 border border-slate-200 text-center">
+                <button
+                  type="button"
+                  onclick="deleteHistoryEntry(${machineId}, '${escapeHtml(entry.hid)}')"
+                  class="text-xs font-semibold text-rose-600 hover:text-rose-800 hover:underline cursor-pointer"
+                >
+                  Excluir
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // ATUALIZAÇÃO EM TEMPO REAL DO DIAGNÓSTICO E DIAGRAMA SVG
+    // =========================================================================
+    function highlightDimension(dim) {
+      const dims = ['top', 'bottom', 'left', 'right'];
+      dims.forEach((d) => {
+        const el = document.getElementById(`dim-group-${d}`);
+        if (!el) return;
+        if (!dim) {
+          el.style.opacity = '1';
+        } else {
+          el.style.opacity = d === dim ? '1' : '0.3';
+        }
+      });
+    }
+
+    function updateLiveCalculations() {
+      const m = appState.machines.find((item) => item.id === appState.selectedMachineId);
+      if (!m) return;
+
+      const evalRes = evaluateMachine(m, appState.settings.tolerance);
+
+      document.getElementById('svg-val-top').textContent = Number.isFinite(evalRes.top) ? formatMM(evalRes.top) : '--';
+      document.getElementById('svg-val-bottom').textContent = Number.isFinite(evalRes.bottom) ? formatMM(evalRes.bottom) : '--';
+      document.getElementById('svg-val-left').textContent = Number.isFinite(evalRes.left) ? formatMM(evalRes.left) : '--';
+      document.getElementById('svg-val-right').textContent = Number.isFinite(evalRes.right) ? formatMM(evalRes.right) : '--';
+
+      let shiftX = 0;
+      let shiftY = 0;
+      if (evalRes.hasH) {
+        shiftX = Math.max(-12, Math.min(12, (evalRes.left - evalRes.right) * 18));
+      }
+      if (evalRes.hasV) {
+        shiftY = Math.max(-12, Math.min(12, (evalRes.top - evalRes.bottom) * 18));
+      }
+      const nozzle = document.getElementById('nozzle-assembly');
+      if (nozzle) {
+        nozzle.setAttribute('transform', `translate(${shiftX.toFixed(1)}, ${shiftY.toFixed(1)})`);
+      }
+
+      const liveDiffV = document.getElementById('live-diff-v');
+      const liveDirV = document.getElementById('live-dir-v');
+      if (evalRes.hasV) {
+        liveDiffV.textContent = `${formatMM(evalRes.diffV)} mm`;
+        liveDirV.textContent = evalRes.dirV;
+        if (evalRes.vOk) {
+          liveDiffV.className = 'font-mono font-extrabold text-base text-emerald-700 tabular-nums';
+          liveDirV.className = 'text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800';
+        } else {
+          liveDiffV.className = 'font-mono font-extrabold text-base text-rose-700 tabular-nums';
+          liveDirV.className = 'text-xs font-semibold px-2 py-0.5 rounded-md bg-rose-100 text-rose-800';
+        }
+      } else {
+        liveDiffV.textContent = '— mm';
+        liveDiffV.className = 'font-mono font-extrabold text-base text-slate-800 tabular-nums';
+        liveDirV.textContent = 'Aguardando medidas';
+        liveDirV.className = 'text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600';
+      }
+
+      const liveDiffH = document.getElementById('live-diff-h');
+      const liveDirH = document.getElementById('live-dir-h');
+      if (evalRes.hasH) {
+        liveDiffH.textContent = `${formatMM(evalRes.diffH)} mm`;
+        liveDirH.textContent = evalRes.dirH;
+        if (evalRes.hOk) {
+          liveDiffH.className = 'font-mono font-extrabold text-base text-emerald-700 tabular-nums';
+          liveDirH.className = 'text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800';
+        } else {
+          liveDiffH.className = 'font-mono font-extrabold text-base text-rose-700 tabular-nums';
+          liveDirH.className = 'text-xs font-semibold px-2 py-0.5 rounded-md bg-rose-100 text-rose-800';
+        }
+      } else {
+        liveDiffH.textContent = '— mm';
+        liveDiffH.className = 'font-mono font-extrabold text-base text-slate-800 tabular-nums';
+        liveDirH.textContent = 'Aguardando medidas';
+        liveDirH.className = 'text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600';
+      }
+
+      document.getElementById('diag-val-v').textContent = evalRes.hasV ? `${formatMM(evalRes.diffV)} mm` : '—';
+      document.getElementById('diag-note-v').textContent = evalRes.hasV ? evalRes.dirV : 'Sup vs Inf';
+      document.getElementById('diag-val-h').textContent = evalRes.hasH ? `${formatMM(evalRes.diffH)} mm` : '—';
+      document.getElementById('diag-note-h').textContent = evalRes.hasH ? evalRes.dirH : 'Esq vs Dir';
+
+      const pill = document.getElementById('diag-status-pill');
+      const summary = document.getElementById('diag-summary-text');
+      const tolStr = formatMM(appState.settings.tolerance);
+
+      if (evalRes.status === 'ok') {
+        pill.textContent = 'APROVADO (OK)';
+        pill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        summary.innerHTML = `<strong class="text-emerald-800">Centralização dentro da tolerância:</strong> As diferenças vertical (${formatMM(evalRes.diffV)} mm) e horizontal (${formatMM(evalRes.diffH)} mm) estão dentro do limite máximo de <strong>${tolStr} mm</strong>.`;
+      } else if (evalRes.status === 'out') {
+        pill.textContent = 'FORA DE TOLERÂNCIA';
+        pill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
+        summary.innerHTML = `<strong class="text-rose-800">Atenção — Ajuste Necessário:</strong> Pelo menos um dos eixos excede o limite de <strong>${tolStr} mm</strong>. Recomenda-se alinhar o conjunto injetor/anel de centragem.`;
+      } else if (evalRes.status === 'partial') {
+        pill.textContent = 'MEDIÇÃO INCOMPLETA';
+        pill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        summary.textContent = 'Complete os 4 pontos de medição (Superior, Inferior, Esquerda e Direita) para concluir o diagnóstico desta máquina.';
+      } else {
+        pill.textContent = 'PENDENTE';
+        pill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
+        summary.textContent = 'Preencha as 4 medidas (Superior, Inferior, Esquerda e Direita) para calcular automaticamente as diferenças e validar a tolerância.';
+      }
+    }
+
+    // =========================================================================
+    // PÁGINA 2: RELATÓRIO CONSOLIDADO, BACKUP MESCLADO E IMPRESSÃO PDF
+    // =========================================================================
+    function renderReportView() {
+      const now = new Date();
+      document.getElementById('report-emission-date').textContent = now.toLocaleString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      document.getElementById('report-sector-display').textContent = appState.settings.sector || 'Injeção Plástica';
+      const tolFormatted = `${formatMM(appState.settings.tolerance)} mm`;
+      document.getElementById('report-tol-display').textContent = tolFormatted;
+      document.getElementById('footer-tol-ref').textContent = tolFormatted;
+
+      renderReportTable();
+    }
+
+    function renderReportTable() {
+      const filter = document.getElementById('report-filter').value;
+      const tbody = document.getElementById('report-table-body');
+      tbody.innerHTML = '';
+
+      let measuredCount = 0;
+      let okCount = 0;
+      let outCount = 0;
+
+      appState.machines.forEach((m) => {
+        const evalRes = evaluateMachine(m, appState.settings.tolerance);
+        if (evalRes.isComplete) measuredCount++;
+        if (evalRes.status === 'ok') okCount++;
+        if (evalRes.status === 'out') outCount++;
+
+        if (filter === 'measured' && !evalRes.hasAny) return;
+        if (filter === 'ok' && evalRes.status !== 'ok') return;
+        if (filter === 'out' && evalRes.status !== 'out') return;
+        if (filter === 'pending' && evalRes.hasAny) return;
+
+        const numStr = String(m.id).padStart(2, '0');
+        let badgeHtml = '<span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-500">Pendente</span>';
+        let rowBg = 'bg-white hover:bg-slate-50';
+
+        if (evalRes.status === 'ok') {
+          badgeHtml = '<span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">OK</span>';
+        } else if (evalRes.status === 'out') {
+          badgeHtml = '<span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800">FORA</span>';
+          rowBg = 'bg-rose-50/40 hover:bg-rose-50';
+        } else if (evalRes.status === 'partial') {
+          badgeHtml = '<span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">Parcial</span>';
+        }
+
+        const techName = m.technician || appState.settings.technician || '';
+        const dateStr = m.measuredAt
+          ? new Date(m.measuredAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+          : '';
+        const metaParts = [techName, dateStr, m.notes].filter(Boolean);
+
+        const tr = document.createElement('tr');
+        tr.className = rowBg;
+        tr.innerHTML = `
+          <td class="py-2 px-3 border border-slate-200 text-center font-mono font-bold text-slate-700">${numStr}</td>
+          <td class="py-2 px-3 border border-slate-200 font-semibold text-slate-900">${escapeHtml(m.name)}</td>
+          <td class="py-2 px-2.5 border border-slate-200 text-right font-mono">${formatMM(evalRes.top)}</td>
+          <td class="py-2 px-2.5 border border-slate-200 text-right font-mono">${formatMM(evalRes.bottom)}</td>
+          <td class="py-2 px-2.5 border border-slate-200 text-right font-mono font-bold ${evalRes.vOk === false ? 'text-rose-700 bg-rose-100/60' : 'text-slate-900 bg-slate-50'}">
+            ${evalRes.hasV ? formatMM(evalRes.diffV) : '—'}
+          </td>
+          <td class="py-2 px-2.5 border border-slate-200 text-right font-mono">${formatMM(evalRes.left)}</td>
+          <td class="py-2 px-2.5 border border-slate-200 text-right font-mono">${formatMM(evalRes.right)}</td>
+          <td class="py-2 px-2.5 border border-slate-200 text-right font-mono font-bold ${evalRes.hOk === false ? 'text-rose-700 bg-rose-100/60' : 'text-slate-900 bg-slate-50'}">
+            ${evalRes.hasH ? formatMM(evalRes.diffH) : '—'}
+          </td>
+          <td class="py-2 px-3 border border-slate-200 text-center">${badgeHtml}</td>
+          <td class="py-2 px-3 border border-slate-200 text-xs text-slate-600">${escapeHtml(metaParts.join(' • ')) || '—'}</td>
+          <td class="no-print py-2 px-2 border border-slate-200 text-center whitespace-nowrap space-x-2">
+            <button
+              type="button"
+              onclick="editMachineFromReport(${m.id})"
+              class="text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              onclick="openMachineHistoryModal(${m.id})"
+              class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer"
+            >
+              Hist.
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('stat-measured').textContent = `${measuredCount} / ${TOTAL_MACHINES}`;
+      document.getElementById('stat-ok').textContent = String(okCount);
+      document.getElementById('stat-out').textContent = String(outCount);
+    }
+
+    function editMachineFromReport(id) {
+      selectMachine(id);
+      switchTab('registro');
+    }
+
+    function syncSignatures(skipPersist = false) {
+      const tech = document.getElementById('sig-tech-input').value.trim();
+      const sup = document.getElementById('sig-sup-input').value.trim();
+      appState.settings.sigTech = tech;
+      appState.settings.sigSup = sup;
+      document.getElementById('sig-tech-display').textContent = tech || 'Responsável pela Aferição';
+      document.getElementById('sig-sup-display').textContent = sup || 'Visto da Supervisão / Qualidade';
+      if (!skipPersist) persistState(true);
+    }
+
+    function printReport() {
+      renderReportView();
+      setTimeout(() => {
+        window.print();
+      }, 100);
+    }
+
+    function exportBackupJSON() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateTag = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `centralizacao_33_injetoras_${dateTag}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Arquivo de backup exportado com sucesso!', 'success');
+    }
+
+    // Importa backup SOMANDO/MESCLANDO com as máquinas já preenchidas (nunca apaga máquinas já medidas!)
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          let rawMachines = null;
+
+          if (Array.isArray(parsed)) {
+            rawMachines = parsed;
+          } else if (parsed && Array.isArray(parsed.machines)) {
+            rawMachines = parsed.machines;
+          } else if (parsed && Array.isArray(parsed.maquinas)) {
+            rawMachines = parsed.maquinas;
+          }
+
+          if (!rawMachines || rawMachines.length === 0) {
+            throw new Error('Nenhuma máquina encontrada no arquivo.');
+          }
+
+          const pickField = (obj, keys) => {
+            for (const k of keys) {
+              if (obj && obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== '') {
+                return String(obj[k]).trim();
+              }
+            }
+            return '';
+          };
+
+          let importedCount = 0;
+          const nowTs = Date.now();
+
+          rawMachines.forEach((item, idx) => {
+            if (!item || typeof item !== 'object') return;
+            const id = Number(item.id || item.numero || item.machineId) || (idx + 1);
+            if (id >= 1 && id <= TOTAL_MACHINES) {
+              const topVal = pickField(item, ['top', 'superior', 'sup', 'a', 'A']);
+              const botVal = pickField(item, ['bottom', 'inferior', 'inf', 'b', 'B']);
+              const leftVal = pickField(item, ['left', 'esquerda', 'esq', 'c', 'C']);
+              const rightVal = pickField(item, ['right', 'direita', 'dir', 'd', 'D']);
+              const techVal = pickField(item, ['technician', 'tecnico', 'operador']);
+              const dateVal = pickField(item, ['measuredAt', 'data', 'dataHora']);
+              const notesVal = pickField(item, ['notes', 'observacoes', 'obs']);
+              const nameVal = pickField(item, ['name', 'nome', 'maquina']);
+
+              // Só atualiza as máquinas que realmente têm dados no backup, preservando as demais!
+              if (topVal || botVal || leftVal || rightVal || notesVal) {
+                importedCount++;
+                const existing = appState.machines[id - 1];
+                const mergedHist = mergeHistoryLists(existing ? existing.history : [], item.history || []);
+                const updatedM = normalizeMachine(
+                  {
+                    id,
+                    name: nameVal || (existing && existing.name) || `Injetora ${String(id).padStart(2, '0')}`,
+                    top: topVal,
+                    bottom: botVal,
+                    left: leftVal,
+                    right: rightVal,
+                    technician: techVal,
+                    measuredAt: dateVal || getCurrentDateTimeLocal(),
+                    notes: notesVal,
+                    updatedAt: nowTs,
+                    cleared: false,
+                    history: mergedHist,
+                  },
+                  id,
+                  nowTs
+                );
+                appendSnapshotToMachineHistory(updatedM, false);
+                appState.machines[id - 1] = updatedM;
+              }
+            }
+          });
+
+          if (importedCount === 0) {
+            showToast('O arquivo selecionado está vazio (0 medições preenchidas).', 'warning');
+            return;
+          }
+
+          appState.settings = { ...appState.settings, ...((parsed && parsed.settings) || {}) };
+          appState.updatedAt = nowTs;
+          setUnsyncedChanges(true);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+
+          applySettingsToUI();
+          loadMachineIntoForm(appState.selectedMachineId);
+          renderMachineGrid();
+          renderReportView();
+          pushToGoogleSheets(true);
+          showToast(`${importedCount} máquina(s) mescladas com sucesso sem apagar as demais!`, 'success');
+        } catch (err) {
+          console.error('Erro ao importar backup:', err);
+          showToast('Erro ao ler o arquivo de backup (.json).', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetAll() {
+      openConfirmModal(
+        'Zerar Medições Atuais (33 Máquinas)',
+        'Isso limpará os valores atuais das 33 máquinas para iniciar um novo ciclo de inspeção, mas MANTERÁ todo o Histórico salvo na aba 3. Deseja continuar?',
+        () => {
+          const clearTs = Date.now();
+          appState.machines = appState.machines.map((m) => ({
+            ...m,
+            top: '',
+            bottom: '',
+            left: '',
+            right: '',
+            notes: '',
+            measuredAt: '',
+            cleared: true,
+            updatedAt: clearTs,
+            history: Array.isArray(m.history) ? m.history : [],
+          }));
+          appState.selectedMachineId = 1;
+          manualDateEditedForMachine = false;
+          persistState(false);
+          loadMachineIntoForm(1);
+          renderMachineGrid();
+          renderReportView();
+          showToast('Ciclo atual limpo! Todo o histórico anterior permanece salvo na aba 3.', 'info');
+        }
+      );
+    }
+
+    function openConfirmModal(title, msg, onConfirm) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-msg').textContent = msg;
+      pendingConfirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      pendingConfirmCallback = null;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // INICIALIZAÇÃO DO APLICATIVO
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applySettingsToUI();
+      loadMachineIntoForm(appState.selectedMachineId);
+      renderMachineGrid();
+
+      document.getElementById('confirm-modal-ok').addEventListener('click', () => {
+        if (typeof pendingConfirmCallback === 'function') {
+          pendingConfirmCallback();
+        }
+        closeConfirmModal();
+      });
+
+      document.getElementById('input-machine-name').addEventListener('input', () => {
+        saveCurrentFieldsToState(true);
+        renderMachineGrid();
+      });
+
+      if (getSheetsUrl()) {
+        pullFromGoogleSheets(false);
+        startAutoSyncLoop();
+      } else {
+        updateCloudIndicator('offline', 'Salvo no aparelho');
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && getSheetsUrl()) {
+          pullFromGoogleSheets(false, true);
+        }
+      });
+
+      window.addEventListener('online', () => {
+        if (getSheetsUrl()) {
+          updateCloudIndicator('saving', 'Reconectando Planilha...');
+          pushToGoogleSheets(false);
+        }
+      });
+      window.addEventListener('offline', () => {
+        updateCloudIndicator('offline', 'Offline (salvo local)');
+      });
+    });
+  </script>
+</body>
+</html>

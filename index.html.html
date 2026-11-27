@@ -199,7 +199,7 @@
           </div>
           <div>
             <h3 class="text-base font-bold text-slate-900">Sincronizar com Google Planilhas</h3>
-            <p class="text-xs text-slate-500">Sem limites de egress • Celular e PC na mesma planilha</p>
+            <p class="text-xs text-slate-500">Fila inteligente • Sem perda de cliques • Tempo médio 2 a 4s</p>
           </div>
         </div>
         <button onclick="closeSyncModal()" class="text-slate-400 hover:text-slate-600 p-1">
@@ -210,8 +210,8 @@
       </div>
 
       <div class="bg-emerald-50/70 rounded-xl p-3.5 border border-emerald-200 text-xs text-slate-700 space-y-1.5">
-        <p><strong class="text-emerald-900">Como funciona:</strong> Cole abaixo o link do seu <strong>Web App do Google Apps Script</strong> e defina o mesmo <strong>Código de Equipe</strong> (ex: <code class="font-mono font-bold">INJETORAGERAL</code>) no celular e no computador.</p>
-        <p>Todas as 33 máquinas ficam salvas automaticamente na aba da sua Planilha Google e carregam em qualquer aparelho.</p>
+        <p><strong class="text-emerald-900">Como funciona:</strong> O aplicativo salva instantaneamente na memória do aparelho e envia em fila organizada para a sua Planilha Google (o Google leva cerca de 2 a 4 segundos para confirmar a gravação).</p>
+        <p>Use o mesmo <strong>Código de Equipe</strong> (ex: <code class="font-mono font-bold">INJETORAGERAL</code>) em todos os aparelhos.</p>
       </div>
 
       <div class="space-y-3">
@@ -264,13 +264,13 @@
 
           <button
             type="button"
-            onclick="pushToGoogleSheets(true)"
+            onclick="pushToGoogleSheets(true, true)"
             class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 cursor-pointer"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
             </svg>
-            Enviar para Planilha
+            Forçar Envio Agora
           </button>
         </div>
 
@@ -622,7 +622,7 @@
             <button
               type="button"
               onclick="clearCurrentMachine()"
-              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
             >
               Limpar Esta Máquina
             </button>
@@ -631,14 +631,14 @@
               <button
                 type="button"
                 onclick="saveCurrentMachine(false)"
-                class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition"
+                class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition cursor-pointer"
               >
                 Salvar Registro
               </button>
               <button
                 type="button"
                 onclick="saveCurrentMachine(true)"
-                class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-sm hover:shadow transition flex items-center gap-2"
+                class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-sm hover:shadow transition flex items-center gap-2 cursor-pointer"
               >
                 <span>Salvar e Próxima Máquina</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -663,11 +663,10 @@
               </span>
             </div>
 
-            <!-- SVG Técnico baseado na imagem enviada pelo usuário (Placa + Anel + Sextavado + Bico + Cotas A, B, C, D) -->
+            <!-- SVG Técnico baseado na imagem enviada pelo usuário -->
             <div class="bg-slate-50 rounded-xl border border-slate-200 p-2 flex items-center justify-center">
               <svg id="tech-diagram" viewBox="0 0 420 380" class="w-full max-w-[390px] h-auto select-none">
                 <defs>
-                  <!-- Marcadores de seta dupla para cotas técnicas -->
                   <marker id="arrow-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                     <path d="M 10 1.5 L 1 5 L 10 8.5 z" fill="currentColor" />
                   </marker>
@@ -686,78 +685,63 @@
                 <!-- Item 1: Furo da Placa / Anel de Centragem Externo -->
                 <circle cx="200" cy="190" r="95" fill="#f8fafc" stroke="#1e293b" stroke-width="2.2" />
 
-                <!-- Linhas de Chamada Técnicas (1 e 2) idênticas ao desenho -->
+                <!-- Linhas de Chamada Técnicas (1 e 2) -->
                 <polyline points="170,130 65,130" fill="none" stroke="#475569" stroke-width="1.2" />
                 <circle cx="170" cy="130" r="2.5" fill="#475569" />
                 <rect x="12" y="119" width="22" height="22" rx="4" fill="#1e293b" />
                 <text x="23" y="134" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold" font-family="Inter, sans-serif">1</text>
                 <line x1="34" y1="130" x2="65" y2="130" stroke="#475569" stroke-width="1.2" />
 
-                <!-- Conjunto Móvel do Bico (Item 2): Desloca levemente conforme a diferença medida -->
+                <!-- Conjunto Móvel do Bico (Item 2) -->
                 <g id="nozzle-assembly" transform="translate(0, 0)" style="transition: transform 0.3s ease;">
-                  <!-- Sextavado do Bico -->
                   <polygon
                     points="200,152 233,171 233,209 200,228 167,209 167,171"
                     fill="#ffffff"
                     stroke="#1e293b"
                     stroke-width="1.8"
                   />
-                  <!-- Orifício Central do Bico -->
                   <circle cx="200" cy="190" r="14" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.8" />
                 </g>
 
-                <!-- Linha de Chamada 2 (Centro do Bico) -->
+                <!-- Linha de Chamada 2 -->
                 <line x1="34" y1="190" x2="195" y2="190" stroke="#475569" stroke-width="1.2" />
                 <rect x="12" y="179" width="22" height="22" rx="4" fill="#1e293b" />
                 <text x="23" y="194" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold" font-family="Inter, sans-serif">2</text>
 
-                <!-- ========================================================= -->
-                <!-- COTA SUPERIOR (A)                                         -->
-                <!-- ========================================================= -->
+                <!-- COTA SUPERIOR (A) -->
                 <g id="dim-group-top" class="svg-highlight text-blue-600">
-                  <!-- Linhas de extensão para a direita (como no desenho) -->
                   <line x1="200" y1="95" x2="388" y2="95" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
                   <line x1="200" y1="176" x2="345" y2="176" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
-                  <!-- Seta Vertical A -->
                   <line x1="322" y1="99" x2="322" y2="172" stroke="currentColor" stroke-width="2" marker-start="url(#arrow-start)" marker-end="url(#arrow-end)" />
                   <rect x="330" y="121" width="76" height="26" rx="5" fill="#eff6ff" stroke="currentColor" stroke-width="1.2" />
                   <text x="368" y="132" text-anchor="middle" fill="#1e40af" font-size="9" font-weight="700">SUP (A)</text>
                   <text id="svg-val-top" x="368" y="143" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">--</text>
                 </g>
 
-                <!-- ========================================================= -->
-                <!-- COTA INFERIOR (B)                                         -->
-                <!-- ========================================================= -->
+                <!-- COTA INFERIOR (B) -->
                 <g id="dim-group-bottom" class="svg-highlight text-blue-600">
                   <line x1="200" y1="204" x2="388" y2="204" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
                   <line x1="200" y1="285" x2="388" y2="285" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
-                  <!-- Seta Vertical B -->
                   <line x1="342" y1="208" x2="342" y2="281" stroke="currentColor" stroke-width="2" marker-start="url(#arrow-start)" marker-end="url(#arrow-end)" />
                   <rect x="350" y="232" width="64" height="26" rx="5" fill="#eff6ff" stroke="currentColor" stroke-width="1.2" />
                   <text x="382" y="243" text-anchor="middle" fill="#1e40af" font-size="9" font-weight="700">INF (B)</text>
                   <text id="svg-val-bottom" x="382" y="254" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">--</text>
                 </g>
 
-                <!-- ========================================================= -->
-                <!-- COTA ESQUERDA (C)                                         -->
-                <!-- ========================================================= -->
+                <!-- COTA ESQUERDA (C) -->
                 <g id="dim-group-left" class="svg-highlight text-indigo-600">
                   <line x1="105" y1="190" x2="105" y2="332" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
                   <line x1="186" y1="190" x2="186" y2="332" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
-                  <!-- Seta Horizontal C -->
                   <line x1="109" y1="316" x2="182" y2="316" stroke="currentColor" stroke-width="2" marker-start="url(#arrow-start)" marker-end="url(#arrow-end)" />
                   <rect x="96" y="325" width="88" height="26" rx="5" fill="#eef2ff" stroke="currentColor" stroke-width="1.2" />
                   <text x="140" y="336" text-anchor="middle" fill="#3730a3" font-size="9" font-weight="700">ESQ (C)</text>
                   <text id="svg-val-left" x="140" y="347" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">--</text>
                 </g>
 
-                <!-- ========================================================= -->
-                <!-- COTA DIREITA (D)                                          -->
-                <!-- ========================================================= -->
+                <!-- COTA DIREITA (D) -->
                 <g id="dim-group-right" class="svg-highlight text-indigo-600">
                   <line x1="214" y1="190" x2="214" y2="332" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
                   <line x1="295" y1="190" x2="295" y2="332" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
-                  <!-- Seta Horizontal D -->
                   <line x1="218" y1="316" x2="291" y2="316" stroke="currentColor" stroke-width="2" marker-start="url(#arrow-start)" marker-end="url(#arrow-end)" />
                   <rect x="216" y="325" width="88" height="26" rx="5" fill="#eef2ff" stroke="currentColor" stroke-width="1.2" />
                   <text x="260" y="336" text-anchor="middle" fill="#3730a3" font-size="9" font-weight="700">DIR (D)</text>
@@ -826,7 +810,7 @@
             <button
               type="button"
               onclick="exportBackupJSON()"
-              class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition flex items-center gap-1.5"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition flex items-center gap-1.5 cursor-pointer"
               title="Baixar arquivo de segurança com os dados das 33 máquinas"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -846,7 +830,7 @@
             <button
               type="button"
               onclick="confirmResetAll()"
-              class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
             >
               Zerar Tudo
             </button>
@@ -858,7 +842,7 @@
           <button
             type="button"
             onclick="printReport()"
-            class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md hover:shadow-lg transition flex items-center justify-center gap-2.5"
+            class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md hover:shadow-lg transition flex items-center justify-center gap-2.5 cursor-pointer"
           >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -994,7 +978,7 @@
             Histórico de Aferições e Padrão de Perda de Centralização
           </h2>
           <p class="text-xs text-slate-500 mt-1">
-            Toda vez que você clica em <strong>Salvar Registro</strong> em uma máquina completa, a medição fica gravada na linha do tempo para análise comparativa.
+            Toda vez que você clica em <strong>Salvar Registro</strong> com as 4 extremidades preenchidas (e com nova medição), ela entra automaticamente nesta linha do tempo.
           </p>
         </div>
 
@@ -1030,24 +1014,19 @@
 
           <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 flex items-center justify-center">
             <svg id="pattern-scatter-svg" viewBox="0 0 320 320" class="w-full max-w-[300px] h-auto select-none">
-              <!-- Círculos de referência (1,5mm / 1,0mm / 0,5mm) -->
               <circle cx="160" cy="160" r="120" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
               <circle cx="160" cy="160" r="80" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" />
               <circle cx="160" cy="160" r="40" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" />
-              <!-- Zona Verde de Tolerância -->
               <circle id="scatter-tol-circle" cx="160" cy="160" r="12" fill="#dcfce7" stroke="#10b981" stroke-width="1.5" />
 
-              <!-- Eixos -->
               <line x1="25" y1="160" x2="295" y2="160" stroke="#94a3b8" stroke-width="1" />
               <line x1="160" y1="25" x2="160" y2="295" stroke="#94a3b8" stroke-width="1" />
 
-              <!-- Rótulos Direcionais -->
               <text x="160" y="16" text-anchor="middle" fill="#334155" font-size="9.5" font-weight="700">FOLGA MAIOR NO INFERIOR (Bico Alto)</text>
               <text x="160" y="311" text-anchor="middle" fill="#334155" font-size="9.5" font-weight="700">FOLGA MAIOR NO SUPERIOR (Bico Baixo)</text>
               <text x="8" y="156" text-anchor="start" fill="#475569" font-size="8.5" font-weight="700">ESQ.</text>
               <text x="312" y="156" text-anchor="end" fill="#475569" font-size="8.5" font-weight="700">DIR.</text>
 
-              <!-- Pontos das Máquinas (Renderizados via JS) -->
               <g id="scatter-points-layer"></g>
             </svg>
           </div>
@@ -1069,7 +1048,6 @@
             <p class="text-xs text-slate-500">Identifica se as máquinas estão perdendo centralização sempre para o mesmo lado</p>
           </div>
 
-          <!-- Cards Eixo Vertical e Horizontal -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Padrão Vertical -->
             <div class="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 space-y-2.5">
@@ -1127,9 +1105,7 @@
             <span class="text-xs font-bold uppercase tracking-wider text-slate-600 block">
               Top 5 Maiores Desvios Atuais (Prioridade de Intervenção)
             </span>
-            <div id="pattern-top-offenders" class="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-1">
-              <!-- Preenchido via JS -->
-            </div>
+            <div id="pattern-top-offenders" class="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-1"></div>
           </div>
         </div>
       </div>
@@ -1169,9 +1145,7 @@
                 <th class="py-2.5 px-2 border border-slate-700 text-center">Ação</th>
               </tr>
             </thead>
-            <tbody id="history-table-body" class="divide-y divide-slate-200">
-              <!-- Preenchido via JS -->
-            </tbody>
+            <tbody id="history-table-body" class="divide-y divide-slate-200"></tbody>
           </table>
         </div>
       </div>
@@ -1196,9 +1170,7 @@
         </button>
       </div>
 
-      <div id="modal-hist-content" class="overflow-y-auto flex-1 space-y-2.5 pr-1">
-        <!-- Lista de registros históricos da máquina -->
-      </div>
+      <div id="modal-hist-content" class="overflow-y-auto flex-1 space-y-2.5 pr-1"></div>
 
       <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
         <button
@@ -1240,14 +1212,14 @@
         <button
           type="button"
           onclick="closeConfirmModal()"
-          class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition"
+          class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
         >
           Cancelar
         </button>
         <button
           type="button"
           id="confirm-modal-ok"
-          class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition shadow-xs"
+          class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition shadow-xs cursor-pointer"
         >
           Confirmar
         </button>
@@ -1257,7 +1229,7 @@
 
   <script>
     // =========================================================================
-    // ESTADO, MESCLAGEM INTELIGENTE POR MÁQUINA E HISTÓRICO SINCRONIZADO
+    // ESTADO, FILA DE ENVIO GARANTIDO E MESCLAGEM INTELIGENTE POR MÁQUINA
     // =========================================================================
     const STORAGE_KEY = 'injetoras_centralizacao_v1';
     const DIRTY_SYNC_KEY = 'injetoras_has_unsynced_v1';
@@ -1306,6 +1278,10 @@
     let cloudSaveTimer = null;
     let autoSyncInterval = null;
     let isSyncingNow = false;
+    let pendingPushRequested = false;
+    let pendingPushFeedback = false;
+    let lastRemoteSyncAt = 0;
+    let lastUserTypingAt = 0;
     let isApplyingRemoteUpdate = false;
     let initialRemotePullDone = false;
     let manualDateEditedForMachine = false;
@@ -1368,7 +1344,7 @@
         text.textContent = customLabel || 'Planilha Sincronizada';
       } else if (status === 'saving' || status === 'connecting') {
         dot.classList.add('bg-blue-400', 'animate-pulse');
-        text.textContent = customLabel || 'Sincronizando...';
+        text.textContent = customLabel || 'Gravando na Planilha...';
       } else {
         dot.classList.add('bg-amber-400');
         text.textContent = customLabel || 'Pendente envio (salvo local)';
@@ -1427,20 +1403,6 @@
       );
     }
 
-    function buildHistoryEntryFromMachine(m, customId) {
-      return {
-        hid: customId || `${m.id}_${m.measuredAt || ''}_${m.top}_${m.bottom}_${m.left}_${m.right}`,
-        top: String(m.top || '').trim(),
-        bottom: String(m.bottom || '').trim(),
-        left: String(m.left || '').trim(),
-        right: String(m.right || '').trim(),
-        technician: String(m.technician || '').trim(),
-        measuredAt: m.measuredAt || getCurrentDateTimeLocal(),
-        notes: String(m.notes || '').trim(),
-        savedAt: Date.now(),
-      };
-    }
-
     function mergeHistoryLists(histA, histB) {
       const map = new Map();
       const addList = (arr) => {
@@ -1465,7 +1427,6 @@
       return combined.slice(0, MAX_HISTORY_PER_MACHINE);
     }
 
-    // Normaliza uma máquina garantindo que slots vazios tenham prioridade 0
     function normalizeMachine(rawM, id, fallbackFilledTs = 2000) {
       const numStr = String(id).padStart(2, '0');
       const m = rawM && typeof rawM === 'object' ? rawM : {};
@@ -1473,15 +1434,12 @@
       let ts = Number(m.updatedAt) || 0;
 
       if (hasVal && ts === 0) {
-        // Registros existentes na planilha sem updatedAt individual ganham prioridade acima do seed (1000)
         ts = fallbackFilledTs;
       } else if (!hasVal && !m.cleared) {
-        // Máquina em branco nunca pode sobrescrever máquina preenchida!
         ts = 0;
       }
 
       let history = Array.isArray(m.history) ? m.history : [];
-      // Garante que uma máquina já completa tenha ao menos seu registro base no histórico
       if (hasVal && history.length === 0 && m.top && m.bottom && m.left && m.right) {
         history = [
           {
@@ -1514,7 +1472,6 @@
       };
     }
 
-    // Mescla máquina por máquina entre o aparelho atual e a Planilha Google
     function mergeMachinesState(localList, remoteList, remoteGlobalTs = 2000) {
       const merged = [];
       let changedComparedToLocal = false;
@@ -1532,7 +1489,6 @@
         } else if (loc.updatedAt > rem.updatedAt) {
           winner = { ...loc, history: mergedHist };
         } else {
-          // Mesmo timestamp: prefere a que tiver medidas preenchidas
           winner = machineHasValues(rem) && !machineHasValues(loc)
             ? { ...rem, history: mergedHist }
             : { ...loc, history: mergedHist };
@@ -1566,7 +1522,6 @@
       return { merged, changedComparedToLocal, changedComparedToRemote };
     }
 
-    // Inicializa lista das 33 máquinas
     function createDefaultMachines(includeSeed = true, explicitClearTs = 0) {
       const list = [];
       for (let i = 1; i <= TOTAL_MACHINES; i++) {
@@ -1591,7 +1546,6 @@
       return list;
     }
 
-    // Busca dados remotos crus da Planilha Google (usado no pull e antes do push)
     async function fetchRemoteSheetRaw(teamCode) {
       const url = getSheetsUrl();
       const queryUrl = `${url}?action=load&teamCode=${encodeURIComponent(teamCode)}&_t=${Date.now()}`;
@@ -1602,52 +1556,75 @@
       return response.json();
     }
 
-    // Envia estado mesclado para o Google Planilhas (sempre mesclando antes para jamais apagar outra máquina!)
-    async function pushToGoogleSheets(showFeedback = false) {
+    // Dispara eventual envio que tenha ficado aguardando na fila
+    function flushPendingQueueIfNeeded() {
+      if (pendingPushRequested && navigator.onLine && !isSyncingNow) {
+        const fb = pendingPushFeedback;
+        pendingPushRequested = false;
+        pendingPushFeedback = false;
+        setTimeout(() => {
+          pushToGoogleSheets(fb, false);
+        }, 120);
+      }
+    }
+
+    // Envia estado mesclado para o Google Planilhas com FILA GARANTIDA (nunca ignora o clique!)
+    async function pushToGoogleSheets(showFeedback = false, forcePreRead = false) {
       const url = getSheetsUrl();
       if (!url) {
         if (showFeedback) showToast('Configure primeiro a URL do Google Planilhas.', 'warning');
         return;
       }
+
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = null;
+
       if (!navigator.onLine) {
         setUnsyncedChanges(true);
         updateCloudIndicator('offline');
         if (showFeedback) showToast('Sem internet no momento. Salvo no aparelho e enviará assim que reconectar.', 'warning');
         return;
       }
+
+      // SE JÁ ESTIVER SINCRONIZANDO, COLOCA NA FILA AUTOMÁTICA EM VEZ DE IGNORAR!
       if (isSyncingNow) {
+        pendingPushRequested = true;
+        if (showFeedback) pendingPushFeedback = true;
         setUnsyncedChanges(true);
+        updateCloudIndicator('saving', 'Na fila de envio...');
         return;
       }
 
       const teamCode = getSavedTeamCode();
       isSyncingNow = true;
-      updateCloudIndicator('saving');
+      updateCloudIndicator('saving', 'Gravando na Planilha...');
 
       try {
-        // 1. Lê primeiro o que está na Planilha para mesclar máquina por máquina antes de gravar!
-        try {
-          const remoteRes = await fetchRemoteSheetRaw(teamCode);
-          if (remoteRes && remoteRes.status === 'ok' && remoteRes.data && Array.isArray(remoteRes.data.machines)) {
-            const { merged, changedComparedToLocal } = mergeMachinesState(
-              appState.machines,
-              remoteRes.data.machines,
-              remoteRes.data.updatedAt
-            );
-            appState.machines = merged;
-            if (changedComparedToLocal) {
-              refreshUIAfterMerge(true);
+        // Só faz leitura prévia se a última sincronização ocorreu há mais de 7 segundos (reduz tempo pela metade!)
+        const needsPreRead = forcePreRead || !initialRemotePullDone || (Date.now() - lastRemoteSyncAt > 7000);
+        if (needsPreRead) {
+          try {
+            const remoteRes = await fetchRemoteSheetRaw(teamCode);
+            if (remoteRes && remoteRes.status === 'ok' && remoteRes.data && Array.isArray(remoteRes.data.machines)) {
+              const { merged, changedComparedToLocal } = mergeMachinesState(
+                appState.machines,
+                remoteRes.data.machines,
+                remoteRes.data.updatedAt
+              );
+              appState.machines = merged;
+              if (changedComparedToLocal) {
+                refreshUIAfterMerge(true);
+              }
             }
+            initialRemotePullDone = true;
+          } catch (preReadErr) {
+            console.warn('Aviso ao ler antes de gravar:', preReadErr);
           }
-          initialRemotePullDone = true;
-        } catch (preReadErr) {
-          console.warn('Aviso ao ler antes de gravar:', preReadErr);
         }
 
         appState.updatedAt = Date.now();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
 
-        // 2. Grava o conjunto completo já mesclado na Planilha Google
         const bodyPayload = JSON.stringify({
           action: 'save',
           teamCode,
@@ -1668,23 +1645,27 @@
 
         const result = await response.json();
         if (result && result.status === 'ok') {
-          setUnsyncedChanges(false);
-          updateCloudIndicator('synced');
-          if (showFeedback) showToast(`Sincronizado com a Planilha (${teamCode})!`, 'success');
+          lastRemoteSyncAt = Date.now();
+          if (!pendingPushRequested) {
+            setUnsyncedChanges(false);
+            updateCloudIndicator('synced');
+          }
+          if (showFeedback) showToast(`Confirmado na Planilha (${teamCode})!`, 'success');
         } else {
           throw new Error((result && result.message) || 'Resposta inválida do Apps Script');
         }
       } catch (err) {
         console.error('Erro ao enviar para Google Planilhas:', err);
         setUnsyncedChanges(true);
-        updateCloudIndicator('offline', 'Pendente envio (salvo local)');
-        if (showFeedback) showToast('Falha temporária na rede. Dados protegidos no aparelho; tentaremos reenviar automaticamente.', 'warning');
+        updateCloudIndicator('offline', 'Pendente envio (reintentando...)');
+        if (showFeedback) showToast('Oscilação na rede: salvo no aparelho e reenviando automaticamente.', 'warning');
       } finally {
         isSyncingNow = false;
+        flushPendingQueueIfNeeded();
       }
     }
 
-    // Busca os dados da Planilha Google e mescla máquina por máquina
+    // Busca dados da Planilha sem atrapalhar quem está digitando no momento
     async function pullFromGoogleSheets(showFeedback = false, isBackgroundPoll = false) {
       const url = getSheetsUrl();
       if (!url) {
@@ -1696,21 +1677,26 @@
         return;
       }
 
-      // Se havia alterações locais pendentes que falharam antes, faz o ciclo completo (merge + push)
+      // Não bloqueia a linha com leitura automática enquanto o técnico está digitando
+      if (isBackgroundPoll && (Date.now() - lastUserTypingAt < 4500)) {
+        return;
+      }
+
       if (hasUnsyncedChanges()) {
-        await pushToGoogleSheets(showFeedback);
+        await pushToGoogleSheets(showFeedback, true);
         return;
       }
 
       const teamCode = getSavedTeamCode();
       isSyncingNow = true;
       if (!isBackgroundPoll) {
-        updateCloudIndicator('connecting', 'Sincronizando...');
+        updateCloudIndicator('connecting', 'Consultando Planilha...');
       }
 
       try {
         const result = await fetchRemoteSheetRaw(teamCode);
         initialRemotePullDone = true;
+        lastRemoteSyncAt = Date.now();
 
         if (result && result.status === 'ok' && result.data && Array.isArray(result.data.machines)) {
           const remoteData = result.data;
@@ -1734,24 +1720,20 @@
           }
 
           if (changedComparedToRemote) {
-            isSyncingNow = false;
-            await pushToGoogleSheets(false);
-            return;
-          }
-
-          updateCloudIndicator('synced');
-          if (showFeedback && !changedComparedToLocal) {
-            showToast('Tudo sincronizado com a Planilha!', 'success');
+            pendingPushRequested = true;
+          } else if (!pendingPushRequested) {
+            updateCloudIndicator('synced');
+            if (showFeedback && !changedComparedToLocal) {
+              showToast('Tudo sincronizado com a Planilha!', 'success');
+            }
           }
         } else if (result && result.status === 'empty') {
           const hasAnyLocal = appState.machines.some((m) => machineHasValues(m));
-          isSyncingNow = false;
           if (hasAnyLocal) {
-            await pushToGoogleSheets(showFeedback);
+            pendingPushRequested = true;
           } else {
             updateCloudIndicator('synced');
           }
-          return;
         }
       } catch (err) {
         console.error('Erro ao consultar Planilha Google:', err);
@@ -1761,6 +1743,7 @@
         if (showFeedback) showToast('Erro ao consultar a Planilha Google.', 'error');
       } finally {
         isSyncingNow = false;
+        flushPendingQueueIfNeeded();
       }
     }
 
@@ -1786,16 +1769,16 @@
       }
     }
 
+    // Ciclo de 12s evita congestionar o Google Apps Script enquanto você salva máquinas
     function startAutoSyncLoop() {
       if (autoSyncInterval) clearInterval(autoSyncInterval);
       autoSyncInterval = setInterval(() => {
         if (document.visibilityState === 'visible' && getSheetsUrl()) {
           pullFromGoogleSheets(false, true);
         }
-      }, 4500);
+      }, 12000);
     }
 
-    // Carrega dados salvos do navegador normalizando timestamps individuais
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -1825,7 +1808,7 @@
       }
     }
 
-    // Salva no aparelho imediatamente e agenda sincronização mesclada com a Planilha
+    // Salva instantaneamente (0ms) no aparelho e agenda envio limpo (2,2s após parar de digitar)
     function persistState(skipCloudPush = false) {
       try {
         if (!isApplyingRemoteUpdate && !skipCloudPush) {
@@ -1838,12 +1821,12 @@
       }
 
       if (!skipCloudPush && !isApplyingRemoteUpdate && getSheetsUrl()) {
-        updateCloudIndicator('saving');
+        updateCloudIndicator('saving', 'Aguardando fim da digitação...');
         clearTimeout(cloudSaveTimer);
         cloudSaveTimer = setTimeout(() => {
           cloudSaveTimer = null;
-          pushToGoogleSheets(false);
-        }, 800);
+          pushToGoogleSheets(false, false);
+        }, 2200);
       }
     }
 
@@ -1981,7 +1964,7 @@
         toast.style.opacity = '0';
         toast.style.transform = 'translateY(8px)';
         setTimeout(() => toast.remove(), 300);
-      }, 3000);
+      }, 3400);
     }
 
     // =========================================================================
@@ -1997,6 +1980,7 @@
     }
 
     function saveGlobalSettings() {
+      lastUserTypingAt = Date.now();
       appState.settings.sector = document.getElementById('global-sector').value;
       appState.settings.technician = document.getElementById('global-technician').value;
       if (!document.getElementById('sig-tech-input').value) {
@@ -2007,6 +1991,7 @@
     }
 
     function handleToleranceChange() {
+      lastUserTypingAt = Date.now();
       const val = parseDecimal(document.getElementById('global-tolerance').value);
       if (Number.isFinite(val) && val >= 0) {
         appState.settings.tolerance = val;
@@ -2076,8 +2061,13 @@
       updateHeaderHistoryBadge();
     }
 
-    // Trocar de máquina NÃO sobrescreve timestamps de máquinas que não foram alteradas!
     function selectMachine(id) {
+      // Se havia digitação pendente na máquina anterior, dispara o envio imediatamente ao trocar
+      if (cloudSaveTimer !== null) {
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = null;
+        pushToGoogleSheets(false, false);
+      }
       appState.selectedMachineId = id;
       manualDateEditedForMachine = false;
       persistState(true);
@@ -2118,6 +2108,7 @@
     }
 
     function stampCurrentTimeNow() {
+      lastUserTypingAt = Date.now();
       const nowStr = getCurrentDateTimeLocal();
       document.getElementById('input-machine-date').value = nowStr;
       manualDateEditedForMachine = true;
@@ -2126,11 +2117,11 @@
     }
 
     function handleManualDateChange() {
+      lastUserTypingAt = Date.now();
       manualDateEditedForMachine = true;
       saveCurrentFieldsToState(true);
     }
 
-    // Salva os campos apenas quando houve modificação real nesta máquina específica
     function saveCurrentFieldsToState(markMachineEdited = true) {
       const m = appState.machines.find((item) => item.id === appState.selectedMachineId);
       if (!m) return;
@@ -2167,11 +2158,11 @@
       const hasAnyValue = Boolean(m.top || m.bottom || m.left || m.right || m.notes);
       if (hasAnyValue) {
         m.cleared = false;
-        if (!manualDateEditedForMachine && !isApplyingRemoteUpdate) {
+        if (changed && !manualDateEditedForMachine && !isApplyingRemoteUpdate) {
           const currentNow = getCurrentDateTimeLocal();
           document.getElementById('input-machine-date').value = currentNow;
           m.measuredAt = currentNow;
-        } else {
+        } else if (dateInputVal) {
           m.measuredAt = dateInputVal;
         }
         m.updatedAt = Date.now();
@@ -2183,12 +2174,12 @@
     }
 
     function handleMeasureInput() {
-      saveCurrentFieldsToState(true);
+      lastUserTypingAt = Date.now();
+      saveCurrentFieldsToState(false);
       updateLiveCalculations();
       renderMachineGrid();
     }
 
-    // Registra uma aferição completa no histórico da máquina (evitando duplicata idêntica consecutiva)
     function appendSnapshotToMachineHistory(m, forceNewTimestamp = false) {
       const evalRes = evaluateMachine(m, appState.settings.tolerance);
       if (!evalRes.isComplete) return false;
@@ -2227,21 +2218,38 @@
       return true;
     }
 
+    // Botão Salvar: envia IMEDIATAMENTE na fila (basta 1 clique!) e exibe mensagem clara
     function saveCurrentMachine(goNext) {
+      lastUserTypingAt = Date.now();
       saveCurrentFieldsToState(true);
+
       const m = appState.machines.find((item) => item.id === appState.selectedMachineId);
       if (m) {
+        const evalRes = evaluateMachine(m, appState.settings.tolerance);
         const addedHist = appendSnapshotToMachineHistory(m, false);
-        if (addedHist) {
-          persistState(false);
+
+        if (machineHasValues(m)) {
+          m.updatedAt = Date.now();
         }
-        showToast(
-          addedHist
-            ? `${m.name} salva na Planilha e registrada no Histórico!`
-            : `Registro da ${m.name} salvo!`,
-          'success'
-        );
+        setUnsyncedChanges(true);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+
+        // Cancela espera de digitação e envia IMEDIATAMENTE para a Planilha Google (com fila garantida)
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = null;
+        pushToGoogleSheets(false, false);
+
+        if (addedHist) {
+          showToast(`${m.name}: enviada à Planilha + gravada no Histórico!`, 'success');
+        } else if (evalRes.isComplete) {
+          showToast(`${m.name}: enviada à Planilha (medição já consta no Histórico)!`, 'success');
+        } else if (evalRes.hasAny) {
+          showToast(`${m.name}: medidas parciais enviadas à Planilha (complete os 4 lados p/ Histórico).`, 'info');
+        } else {
+          showToast(`${m.name} está em branco.`, 'info');
+        }
       }
+
       renderMachineGrid();
 
       if (goNext) {
@@ -2266,7 +2274,9 @@
           m.cleared = true;
           m.updatedAt = Date.now();
           manualDateEditedForMachine = false;
-          persistState(false);
+          setUnsyncedChanges(true);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          pushToGoogleSheets(false, false);
           loadMachineIntoForm(m.id);
           renderMachineGrid();
           showToast(`Medidas atuais da ${m.name} foram limpas.`, 'info');
@@ -2308,7 +2318,9 @@
         return;
       }
       appendSnapshotToMachineHistory(m, true);
-      persistState(false);
+      setUnsyncedChanges(true);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      pushToGoogleSheets(false, false);
       renderModalHistoryContent(m);
       renderMachineGrid();
       showToast(`Nova aferição gravada no histórico da ${m.name}!`, 'success');
@@ -2319,7 +2331,9 @@
       if (!m || !Array.isArray(m.history)) return;
       m.history = m.history.filter((h) => h.hid !== hid);
       m.updatedAt = Date.now();
-      persistState(false);
+      setUnsyncedChanges(true);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      pushToGoogleSheets(false, false);
       if (!document.getElementById('machine-history-modal').classList.contains('hidden')) {
         renderModalHistoryContent(m);
       }
@@ -2410,7 +2424,9 @@
         }
       });
       if (count > 0) {
-        persistState(false);
+        setUnsyncedChanges(true);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        pushToGoogleSheets(true, false);
         renderHistoryView();
         renderMachineGrid();
         showToast(`${count} máquina(s) adicionada(s) à linha do tempo!`, 'success');
@@ -2434,7 +2450,6 @@
       populateHistoryFilterSelect();
       const tol = appState.settings.tolerance || 0.10;
 
-      // 1. Cálculo de Padrão Mecânico de Desvio nas Máquinas Aferidas
       let vTop = 0, vBot = 0, vOk = 0, sumV = 0, countV = 0;
       let hLeft = 0, hRight = 0, hOk = 0, sumH = 0, countH = 0;
       const offenders = [];
@@ -2461,9 +2476,7 @@
           offenders.push({ m, ev, worstAxis });
           scatterPoints.push({
             id: m.id,
-            // Se top > bottom, folga maior no Superior (bico mais baixo -> +Y no SVG)
             dy: ev.top - ev.bottom,
-            // Se left > right, folga maior na Esquerda (bico mais à direita -> +X ou representamos lado da folga)
             dx: ev.right - ev.left,
             ok: ev.status === 'ok',
           });
@@ -2506,8 +2519,7 @@
         hConc.textContent = 'Desvios horizontais equilibrados entre esquerda e direita.';
       }
 
-      // Renderiza Mapa 2D SVG (Alvo)
-      const scalePxPerMM = 80; // 1,50 mm = 120px
+      const scalePxPerMM = 80;
       const tolRadius = Math.max(6, Math.min(80, tol * scalePxPerMM));
       const tolCircle = document.getElementById('scatter-tol-circle');
       if (tolCircle) tolCircle.setAttribute('r', tolRadius.toFixed(1));
@@ -2530,7 +2542,6 @@
           .join('');
       }
 
-      // Top 5 Maiores Desvios
       offenders.sort((a, b) => b.worstAxis - a.worstAxis);
       const topContainer = document.getElementById('pattern-top-offenders');
       if (topContainer) {
@@ -2556,7 +2567,6 @@
           : '<span class="text-xs text-slate-500 col-span-5">Nenhuma máquina completa aferida ainda.</span>';
       }
 
-      // 2. Renderiza Tabela da Linha do Tempo Completa
       const filterVal = document.getElementById('history-machine-filter').value;
       const allRows = [];
       appState.machines.forEach((m) => {
@@ -2867,7 +2877,6 @@
       showToast('Arquivo de backup exportado com sucesso!', 'success');
     }
 
-    // Importa backup SOMANDO/MESCLANDO com as máquinas já preenchidas (nunca apaga máquinas já medidas!)
     function importBackupJSON(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -2914,7 +2923,6 @@
               const notesVal = pickField(item, ['notes', 'observacoes', 'obs']);
               const nameVal = pickField(item, ['name', 'nome', 'maquina']);
 
-              // Só atualiza as máquinas que realmente têm dados no backup, preservando as demais!
               if (topVal || botVal || leftVal || rightVal || notesVal) {
                 importedCount++;
                 const existing = appState.machines[id - 1];
@@ -2957,7 +2965,7 @@
           loadMachineIntoForm(appState.selectedMachineId);
           renderMachineGrid();
           renderReportView();
-          pushToGoogleSheets(true);
+          pushToGoogleSheets(true, true);
           showToast(`${importedCount} máquina(s) mescladas com sucesso sem apagar as demais!`, 'success');
         } catch (err) {
           console.error('Erro ao importar backup:', err);
@@ -2989,7 +2997,9 @@
           }));
           appState.selectedMachineId = 1;
           manualDateEditedForMachine = false;
-          persistState(false);
+          setUnsyncedChanges(true);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          pushToGoogleSheets(true, false);
           loadMachineIntoForm(1);
           renderMachineGrid();
           renderReportView();
@@ -3039,7 +3049,8 @@
       });
 
       document.getElementById('input-machine-name').addEventListener('input', () => {
-        saveCurrentFieldsToState(true);
+        lastUserTypingAt = Date.now();
+        saveCurrentFieldsToState(false);
         renderMachineGrid();
       });
 
@@ -3059,7 +3070,7 @@
       window.addEventListener('online', () => {
         if (getSheetsUrl()) {
           updateCloudIndicator('saving', 'Reconectando Planilha...');
-          pushToGoogleSheets(false);
+          pushToGoogleSheets(false, true);
         }
       });
       window.addEventListener('offline', () => {
